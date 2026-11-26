@@ -165,7 +165,7 @@ def test():
 
     dialog.show()
 
-version_launcher_value = "0.1.0"
+version_launcher_value = "0.2.0"
 
 thread = None
 installer = None
@@ -291,6 +291,18 @@ settings_lib.add_setting(layout=double_check,
                          value="double_check", default_value=True, type=bool,
                          add_stretch=True)
 
+delete_templates = QHBoxLayout()
+settings_lib.add_setting(layout=delete_templates,
+                         text="Удалять временные файлы",
+                         settings=settings,
+                         value="delete_templates", default_value=True, type=bool,
+                         add_stretch=True)
+delete_temp_button = QPushButton()
+delete_temp_button.setText("Очистить временные файлы")
+delete_temp_button.clicked.connect(install.on_clear_temp_folder)
+# delete_templates.addWidget(delete_temp_button)
+
+
 update_launcher = QPushButton("Проверить на наличие обновлений лаунчера")
 
 version_launcher = QLabel(version_launcher_value)
@@ -308,6 +320,8 @@ settings_layout.addWidget(path_text)
 settings_layout.addLayout(path_layout)
 settings_layout.addLayout(version_layout)
 settings_layout.addLayout(double_check)
+settings_layout.addLayout(delete_templates)
+settings_layout.addWidget(delete_temp_button)
 settings_layout.addStretch()
 settings_layout.addWidget(update_launcher)
 settings_layout.addWidget(version_launcher)

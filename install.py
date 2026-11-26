@@ -9,6 +9,7 @@ import update_data as upd_data
 import system_definition as sys_def
 import hash_checker
 import github_api as gh_api
+import os
 
 settings = QSettings("3L", "3L Launcher")
 window = QMainWindow()
@@ -16,6 +17,14 @@ window = QMainWindow()
 url = "https://api.github.com/repos/imefo0/3l-launcher-test/releases"
 
 build_name = "last_light_leaving"
+
+def on_clear_temp_folder():
+    temp_path = Path(settings.value("game_path", "")) / "templates"
+    if os.path.exists(temp_path):
+        print("[CLEAR TEMP FOLDER]: success")
+        shutil.rmtree(temp_path)
+        return
+    print("[CLEAR TEMP FOLDER]: fail")
 
 def check(version: str, version_selector: QComboBox) -> bool:
     if version_selector.currentText() == "":
@@ -249,6 +258,11 @@ def install(
         if progress_callback and is_waiting is not None: is_waiting.emit(True)
         versions[version]["is_installed"] = True
         vslib.write_versions(versions)
+
+        if settings.value("delete_templates", True, type=bool):
+            if info_callback: info_callback.emit("Удаление временных файлов")
+
+            on_clear_temp_folder()
 
         installation_completed = True
 

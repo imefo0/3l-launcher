@@ -18,6 +18,8 @@ url = "https://api.github.com/repos/imefo0/3l-launcher-test/releases"
 build_name = "last_light_leaving"
 
 def check(version: str, version_selector: QComboBox) -> bool:
+    # TODO: добавить потом чтобы мы могли вручную добавить папку игры
+    # если будет ошибка то предложить создать
     if version_selector.currentText() == "":
         QMessageBox.information(
             window,

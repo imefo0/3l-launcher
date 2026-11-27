@@ -1,0 +1,121 @@
+{
+    "common": {
+        "error": "Ошибка",
+        "install": "Установка",
+        "cancel": "Отмена",
+        "help": "Справка",
+        "none": "Нет версии",
+        "missing_game_path": "Введите путь к папке игры"
+    },
+    "info": {
+        "common": {
+            "preparing": "Подготовка",
+            "unknown_time": "Время неизвестно",
+            "writing_to_registry": "Сохранение данных о версии"
+        },
+        "check_updates": {
+            "updated": "Список версий обновлен",
+            "getting_os_data": "Получение данных об операционной системе",
+            "getting_local_versions": "Получение локального списка версий",
+            "getting_remote_versions": "Получение доступных версий"
+        },
+        "install": {
+            "installing_version": "Установка версии",
+            "cancellation": "Отмена установки",
+            "cancelled": "Установка отменена",
+            "completed": "Установка завершена",
+
+            "checking_compatibility": "Проверка на совместимость",
+            "getting_data_about_version": "Получение данных о версии",
+            "search_build": "Поиск версии для вашей системы",
+            "build_not_found": "Версия для вашей системы не найдена",
+            "getting_metadata": "Получение информации о загрузке",
+            "checking_hash": "Проверка целостности файлов",
+            "extracting_archive": "Распаковка файлов игры",
+            "checking_executable": "Проверка файла запуска игры",
+            "syncing_versions": "Синхронизация списка версий"
+        },
+        "delete": {
+            "deleting_version": "Удаление версии",
+            "cancellation": "Отмена удаления",
+            "cancelled": "Удаление отменено",
+            "completed": "Удаление завершено"   
+        }
+    },
+    "dialog": {
+        "error": {
+            "select_version": "Сначала выберите версию.",
+            "delete": {
+                "not_installed_or_found": "Невозможно удалить эту версию: она не установлена или не найдена.",
+                "missing_game_path": "Не удалось удалить версию. Введите путь к папке игры."
+            },
+            "launch": {
+                "version_not_installed": "Версия не установлена."
+            },
+            "install": {
+                "os_not_supported": "К сожалению, данная операционная система не поддерживается для этой версии.",
+                "arch_not_supported": "К сожалению, данная архитектура процессора не поддерживается для этой версии.",
+                "release_not_found": "Версия не найдена",
+                "file_is_corrupted": "Скачанный файл поврежден. Попробуйте установить заново.",
+                "incorrect_archive_size": "Некорректный размер установленного архива",
+                "archive_is_corrupted": "Установленный архив поврежден",
+                "executable_missing": "Не найден файл запуска игры",
+                "server_error": "Ошибка с сервером или нет подключения к интернету",
+                "folder_is_exist": "Папка этой версии уже существует"
+            }
+        },
+        "warning": {
+            "double_check": "Повторное подтверждение",
+            "all_files_will_be_deleted": "Все файлы версии {version} будут безвозвратно стерты с диска.\nПродолжить?",
+            "delete_version": "Удалить версию {version}?"
+        },
+        "help": {
+            "first_select_version": "Сначала выберите версию",
+            "is_installed": "Эта версия уже установлена",
+            "select_game_folder": "Выберите папку игры"
+        }
+    },
+    "ui": {
+        "settings": {
+            "title": "<b>Настройки лаунчера</b>",
+            "check_game_updates": "Проверять обновления игры при запуске",
+            "check_launcher_updates": "Проверять обновления лаунчера при запуске",
+            "minimize_when_started": "Сворачивать лаунчер при запуске игры",
+            "show_versions_in_list": "Показывать версии в списке версий:",
+            "delete_double_check": "Повторно спрашивать при удалении версии",
+            "selected_language": "Выбранный язык",
+
+            "button": {
+                "check_launcher_updates": "Проверить на наличие обновлений лаунчера"
+            },
+
+            "game_path": "Путь к папке игры:",
+            "enter_game_path": "Введите путь к папке игры",
+            "select_folder": "Выбрать папку",
+            "select_game_folder": "Выбрать папку игры"
+        },
+
+        "main_menu": {
+            "title": "<b>Главное меню</b>",
+
+            "description": {
+                "title": "Описание версии",
+                "missing_version": "Такой версии нет",
+                "missing_description": "У версии нет описания",
+                "select_version": "Сначала выберите версию"
+            },
+
+            "button": {
+                "install": "Установить",
+                "delete": "Удалить",
+                "cancel": "Отменить",
+                "launch": "Запустить",
+                "check_updates": "Проверить на наличие новых версий"
+            },
+            "version_selector": {
+                "empty": "Версий нет",
+                "select": "Выберите версию" 
+            }
+        }
+    }
+}

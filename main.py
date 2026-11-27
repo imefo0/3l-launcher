@@ -434,6 +434,9 @@ def check_updates_main():
 
     version = version_selector.currentText()
 
+    if not check_updates.check(version, version_selector):
+        return
+
     thread = QThread()
     updater = check_updates.Updater(version)
 

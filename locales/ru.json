@@ -5,7 +5,8 @@
         "cancel": "Отмена",
         "help": "Справка",
         "none": "Нет версии",
-        "missing_game_path": "Введите путь к папке игры"
+        "missing_game_path": "Введите путь к папке игры",
+        "language": "Язык"
     },
     "info": {
         "common": {
@@ -39,7 +40,8 @@
             "deleting_version": "Удаление версии",
             "cancellation": "Отмена удаления",
             "cancelled": "Удаление отменено",
-            "completed": "Удаление завершено"   
+            "completed": "Удаление завершено",
+            "decline": "Отказ пользователя"   
         }
     },
     "dialog": {
@@ -83,6 +85,7 @@
             "minimize_when_started": "Сворачивать лаунчер при запуске игры",
             "show_versions_in_list": "Показывать версии в списке версий:",
             "delete_double_check": "Повторно спрашивать при удалении версии",
+            "select_language": "Выберите язык",
             "selected_language": "Выбранный язык",
 
             "button": {

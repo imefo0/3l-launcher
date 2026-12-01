@@ -1,3 +1,124 @@
 {
-    
+    "common": {
+        "error": "Error",
+        "install": "Install",
+        "cancel": "Cancel",
+        "help": "Help",
+        "none": "No version",
+        "missing_game_path": "Enter the game folder path",
+        "language": "Language"
+    },
+    "info": {
+        "common": {
+            "preparing": "Preparing",
+            "unknown_time": "Unknown time",
+            "writing_to_registry": "Saving version data"
+        },
+        "check_updates": {
+            "updated": "Version list is updated",
+            "getting_os_data": "Getting operating system information",
+            "getting_local_versions": "Getting local version list",
+            "getting_remote_versions": "Getting available versions"
+        },
+        "install": {
+            "installing_version": "Installing version",
+            "cancellation": "Cancelling installation",
+            "cancelled": "Installation cancelled",
+            "completed": "Installation completed",
+
+            "checking_compatibility": "Checking compatibility",
+            "getting_data_about_version": "Getting version information",
+            "search_build": "Searching for a build for your system",
+            "build_not_found": "No build found for your system",
+            "getting_metadata": "Getting information about download",
+            "checking_hash": "Checking file integrity",
+            "extracting_archive": "Extracting game files",
+            "checking_executable": "Checking game executable",
+            "syncing_versions": "Synchronizing version list"
+        },
+        "delete": {
+            "deleting_version": "Deleting version",
+            "cancellation": "Cancelling deletion",
+            "cancelled": "Deletion cancelled",
+            "completed": "Deletion completed",
+            "decline": "User declined"   
+        }
+    },
+    "dialog": {
+        "error": {
+            "select_version": "First, select a version.",
+            "delete": {
+                "not_installed_or_found": "Unable to delete this version: it is not installed or could not be found.",
+                "missing_game_path": "Unable to delete this version. Enter the game folder path."
+            },
+            "launch": {
+                "version_not_installed": "Version is not installed."
+            },
+            "install": {
+                "os_not_supported": "Unfortunately, this operating system is not supported by this version.",
+                "arch_not_supported": "Unfortunately, this processor architecture is not supported by this version.",
+                "release_not_found": "Version not found",
+                "file_is_corrupted": "Installed file is corrupted. Try reinstalling.",
+                "incorrect_archive_size": "Size of installed archive is incorrect",
+                "archive_is_corrupted": "Установленный архив поврежден",
+                "executable_missing": "Executable file game not found",
+                "server_error": "Error with server or no internet connection",
+                "folder_already_exists": "This version folder already exists"
+            }
+        },
+        "warning": {
+            "double_check": "Confirmation required",
+            "all_files_will_be_deleted": "All files of version {version} will be permanently deleted from the disk.\nContinue?",
+            "delete_version": "Delete version {version}?"
+        },
+        "help": {
+            "first_select_version": "First, select version",
+            "is_installed": "This version is already installed",
+            "select_game_folder": "Select the game folder"
+        }
+    },
+    "ui": {
+        "settings": {
+            "title": "<b>Launcher settings</b>",
+            "check_game_updates": "Check game updates on start",
+            "check_launcher_updates": "Check launcher updates on start",
+            "minimize_when_started": "Minimize the launcher when the game starts",
+            "show_versions_in_list": "Show versions in version list:",
+            "delete_double_check": "Confirm before deleting",
+            "selected_language": "Selected language",
+            "select_language": "Select language",
+
+            "button": {
+                "check_launcher_updates": "Check launcher updates"
+            },
+
+            "game_path": "The game folder path:",
+            "enter_game_path": "Enter the game folder path",
+            "select_folder": "Select folder",
+            "select_game_folder": "Select the game folder"
+        },
+
+        "main_menu": {
+            "title": "<b>Main menu</b>",
+
+            "description": {
+                "title": "Version description",
+                "missing_version": "This version doesn't exist",
+                "missing_description": "This version has no description",
+                "select_version": "First, select a version"
+            },
+
+            "button": {
+                "install": "Install",
+                "delete": "Delete",
+                "cancel": "Cancel",
+                "launch": "Launch",
+                "check_updates": "Check for game updates"
+            },
+            "version_selector": {
+                "empty": "No versions available",
+                "select": "Select version" 
+            }
+        }
+    }
 }

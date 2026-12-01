@@ -36,6 +36,7 @@ import check_updates
 import update_data as upd_data
 import settings_lib
 import system_definition as sys_def
+from translator import Translator
 
 class BaseUI(QObject):
     def __init__(self, version_selector, window):
@@ -148,6 +149,27 @@ def question(title="", text="", *, default_no=False, is_warning=False):
         
     return msg_box.exec() == QMessageBox.StandardButton.Yes
 
+def on_settings_opened():
+    print("[ON SETTINGS OPENED]")
+    print("[CURRENT LANGUAGE]:", settings.value("language"))
+
+    current_language = settings.value("language", "en", type=str)
+
+    locales = [
+        str(locale).removesuffix(".json")
+        for locale in t.get_locales()
+    ]
+
+    if current_language not in locales:
+        current_language = "en"
+
+    languages.blockSignals(True)
+    languages.clear()
+    languages.addItems(locales)
+    languages.setCurrentText(current_language)
+    languages.blockSignals(False)
+
+    on_language_changed(current_language)
 def test():
     dialog = QDialog(window)
     dialog.setWindowTitle("тест")
@@ -195,6 +217,7 @@ window.setCentralWidget(pages)
 version_selector = QComboBox()
 info = QLabel()
 launch_button = QPushButton("Запустить")
+languages = QComboBox()
 
 install_ui = InstallUI(version_selector, window)
 update_ui = CheckUpdatesUI(version_selector, window)
@@ -207,7 +230,10 @@ main_menu_header_layout = QHBoxLayout()
 settings_button = QPushButton("⛭")
 settings_button.setFixedSize(30, 30)
 settings_button.setFont(QFont("Arial", 13))
-settings_button.clicked.connect(lambda: pages.setCurrentWidget(settings_page))
+settings_button.clicked.connect(lambda: (
+    on_settings_opened(),
+    pages.setCurrentWidget(settings_page)
+    ))
 
 main_menu_header_layout.addWidget(QLabel("<b>Главное меню</b>"))
 main_menu_header_layout.addStretch()
@@ -230,6 +256,37 @@ settings_header_layout.addStretch()
 settings_header_layout.addWidget(back_button)
 
 # настройки
+
+def on_language_changed(language=None):
+    print("[ON LANGUAGE CHANGED]:", language)
+    if language is None:
+        language = languages.currentText()
+
+    locales = [
+        str(locale).removesuffix(".json")
+        for locale in t.get_locales()
+    ]
+
+    if language not in locales:
+        language = "en"
+
+    t.set_language(language)
+
+selected_language = QHBoxLayout()
+languages.setPlaceholderText(t.common.language)
+# languages.setPlaceholderText(t.common.language)
+# selected_language.addWidget(QLabel("Выберите язык:"))
+selected_language.addWidget(QLabel(t.ui.settings.selected_language))
+selected_language.addStretch()
+selected_language.addWidget(languages)
+
+languages.currentTextChanged.connect(
+    lambda: settings.setValue("language", languages.currentText())
+    )
+languages.setCurrentText(settings.value("language", "en", type=str))
+
+languages.currentTextChanged.connect(on_language_changed)
+on_language_changed(settings.value("language", "en", type=str))
 
 check_game_upd_on_start = QHBoxLayout()
 settings_lib.add_setting(layout=check_game_upd_on_start,
@@ -301,6 +358,7 @@ version_launcher.setAlignment(Qt.AlignmentFlag.AlignCenter)
 settings_layout.setSpacing(3)
 
 settings_layout.addLayout(settings_header_layout)
+settings_layout.addLayout(selected_language)
 settings_layout.addLayout(check_game_upd_on_start)
 settings_layout.addLayout(check_launcher_upd_on_start)
 settings_layout.addLayout(minimize_on_start_game)

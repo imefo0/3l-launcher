@@ -431,14 +431,16 @@ def delete_version():
 
 def check_updates_main():
     global thread, updater
+    print("[DEBUG]: settings(game_path) =", settings.value("game_path", "NO", type=str))
 
-    version = version_selector.currentText()
+    if not check_updates.check():
+        return
 
     if not check_updates.check(version, version_selector):
         return
 
     thread = QThread()
-    updater = check_updates.Updater(version)
+    updater = check_updates.Updater()
 
     update_ui.set_operation_enabled(False)
 

@@ -2,7 +2,7 @@ import requests
 import version_setting_lib as vslib
 from pathlib import Path
 from PySide6.QtCore import QSettings, Signal, Slot, QObject
-from PySide6.QtWidgets import QMainWindow, QComboBox, QMessageBox
+from PySide6.QtWidgets import QMainWindow, QMessageBox
 import platform
 import os
 import shutil
@@ -18,7 +18,7 @@ build_name = "last_light_leaving"
 
 local_path = Path(settings.value("game_path", "")) / "versions"
 
-def check(version: str, version_selector: QComboBox) -> bool:
+def check() -> bool:
     if settings.value("game_path", "") == "":
         QMessageBox.critical(
             window,
@@ -29,8 +29,10 @@ def check(version: str, version_selector: QComboBox) -> bool:
 
     return True
 
-
 def update_versions(info_callback=None, is_waiting=None):
+    global local_path
+    local_path = Path(settings.value("game_path", "")) / "versions"
+
     if is_waiting is not None: 
         is_waiting.emit(True)
     versions = synchronize_versions(info_callback)
@@ -132,13 +134,13 @@ class Updater(QObject):
     is_waiting = Signal(bool)
     info = Signal(str)
 
-    def __init__(self, version):
+    def __init__(self):
         super().__init__()
-        self.version = version
 
     @Slot()
     def run(self):
         try:
+            print("[DEBUG]: CHECK_UPDATES: setting(game_path) =", settings.value("game_path", "NO", type=str))
             update_versions(self.info, self.is_waiting)
             self.success.emit()
         except Exception as e:

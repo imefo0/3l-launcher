@@ -9,16 +9,19 @@ import update_data as upd_data
 import system_definition as sys_def
 import hash_checker
 import github_api as gh_api
+from translator import Translator 
 
 settings = QSettings("3L", "3L Launcher")
 window = QMainWindow()
+
+t = Translator(settings)
 
 def check(version: str, version_selector: QComboBox) -> bool:
     if version_selector.currentText() == "":
         QMessageBox.information(
             window,
-            "Справка",
-            "Сначала выберете версию"
+            t.common.help,
+            t.dialog.help.first_select_version
         )
         return False
 
@@ -28,16 +31,16 @@ def check(version: str, version_selector: QComboBox) -> bool:
     if not versions[version].get("is_installed", False):
         QMessageBox.information(
             window,
-            "Справка",
-            f"Невозможно удалить эту версию: она не установлена или не найдена."
+            t.common.help,
+            t.dialog.error.delete.not_installed_or_found
         )
         return False
 
     if settings.value("game_path", "") == "":
         QMessageBox.critical(
             window,
-            "Ошибка",
-            f"Не удалось удалить версию. Введите путь к папке игры."
+            t.common.error,
+            t.dialog.error.delete.missing_game_path
         )
         return False
 
@@ -57,10 +60,10 @@ def delete(
         ):
     def check_cancel():
         if cancel_event and cancel_event.is_set():
-            raise InterruptedError("Установка отменена")
+            raise InterruptedError(t.info.delete.cancelled)
 
     
-    if info_callback: info_callback.emit("Подготовка")
+    if info_callback: info_callback.emit(t.info.common.preparing)
     if is_waiting is not None: is_waiting.emit(True)
 
     check_cancel()
@@ -71,16 +74,16 @@ def delete(
 
     final_version_path = versions_path / version
 
-    if info_callback: info_callback.emit("Удаление версии")
+    if info_callback: info_callback.emit(t.info.delete.deleting_version)
         
     shutil.rmtree(final_version_path)
 
-    if info_callback: info_callback.emit("Запись об удалении в реестр")
+    if info_callback: info_callback.emit(t.info.common.writing_to_registry)
     versions[version]["is_installed"] = False
     vslib.write_versions(versions)
 
     if is_waiting is not None: is_waiting.emit(False)
-    if info_callback: info_callback.emit("Удаление завершено")
+    if info_callback: info_callback.emit(t.info.delete.completed)
     print("удаление завершено")
 
 class Deleter(QObject):
@@ -107,7 +110,7 @@ class Deleter(QObject):
             )
             self.success.emit()
         except InterruptedError:
-            print("Установка отменена")
+            print("Удаление отменено")
         except Exception as e:
             self.error.emit(str(e))
         finally:

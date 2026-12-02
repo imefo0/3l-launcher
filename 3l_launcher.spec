@@ -3,13 +3,13 @@
 from pathlib import Path
 
 ICON = Path(SPECPATH) / 'assets' / '3l_launcher_icon.ico'
-
+LOCALES = Path(SPECPATH) / 'locales'
 
 a = Analysis(
     ['main.py'],
     pathex=[],
     binaries=[],
-    datas=[],
+    datas=[(str(LOCALES), 'locales')],
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},

@@ -1,6 +1,5 @@
 import platform
 
-
 def get_system_info(to_macos=True, convert_arch=True) -> tuple[str, str]:
     # windows, linux, darwin (macos)
     os_name = platform.system().lower()

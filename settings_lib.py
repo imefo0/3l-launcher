@@ -15,11 +15,13 @@ def ensure_defaults() -> None:
         "check_launcher_upd_on_start": True,
         "minimize_on_start_game": True,
         "double_check": True,
+        "delete_templates": True,
         "version_alpha": True,
         "version_beta": True,
         "version_rc": True,
         "version_release": True,
         "game_path": "",
+        "language": "en"
     }
     
     changed = False

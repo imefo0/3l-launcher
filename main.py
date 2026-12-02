@@ -13,7 +13,9 @@ from PySide6.QtWidgets import (
     QComboBox,
     QFrame,
     QFileDialog,
-    QDialog, QProgressBar
+    QDialog, QProgressBar,
+    QScrollArea,
+    QSizePolicy
     )
 from PySide6.QtCore import (
     Qt,
@@ -24,10 +26,19 @@ from PySide6.QtCore import (
     Slot,
     QProcess
     )
-from PySide6.QtGui import QColor, QPalette, QFont
+from PySide6.QtGui import QColor, QPalette, QFont, QIcon
 import subprocess
+import os
 
-app = QApplication()
+def resource_path(relative: str) -> str:
+    if getattr(sys, 'frozen', False):
+        base = Path(getattr(sys, '_MEIPASS', Path(sys.executable).parent))
+    else:
+        base = Path(__file__).resolve().parent
+    return str(base / relative)
+
+app = QApplication(sys.argv)
+app.setWindowIcon(QIcon(resource_path("assets/3l_launcher_icon.ico")))
 
 import install
 import delete
@@ -36,6 +47,7 @@ import check_updates
 import update_data as upd_data
 import settings_lib
 import system_definition as sys_def
+from translator import Translator
 
 class BaseUI(QObject):
     def __init__(self, version_selector, window):
@@ -47,7 +59,7 @@ class BaseUI(QObject):
     def on_error(self, message):
         QMessageBox.critical(
             self.window,
-            "Ошибка",
+            t.common.error,
             message
         )
 
@@ -98,7 +110,7 @@ class CheckUpdatesUI(BaseUI):
 class DeleteUI(BaseUI):
     @Slot()
     def on_refusal(self):
-        self.on_info("Отказ пользователя")
+        self.on_info(t.info.delete.decline)
         self.clear_info()
 
 def set_button_state(state):
@@ -109,10 +121,10 @@ def set_button_state(state):
     button_state = state
 
     texts = {
-        "install": "Установить",
-        "cancel": "Отмена",
-        "delete": "Удалить",
-        "none": "Нет версии"
+        "install": t.ui.main_menu.button.install,
+        "cancel": t.ui.main_menu.button.cancel,
+        "delete": t.ui.main_menu.button.delete,
+        "none": t.common.none
     }
 
     install_delete_button.setText(texts[state])
@@ -148,24 +160,57 @@ def question(title="", text="", *, default_no=False, is_warning=False):
         
     return msg_box.exec() == QMessageBox.StandardButton.Yes
 
-def test():
-    dialog = QDialog(window)
-    dialog.setWindowTitle("тест")
-    dialog.setFixedSize(300, 70)
+def on_settings_opened():
+    print("[ON SETTINGS OPENED]")
+    print("[CURRENT LANGUAGE]:", settings.value("language"))
 
-    layout = QVBoxLayout(dialog)
-    label = QLabel("тест 2")
-    progress = QProgressBar()
+    current_language = settings.value("language", "en", type=str)
 
-    progress.setRange(0, 100)
-    progress.setValue(45)
+    locales = [
+        str(locale).removesuffix(".json")
+        for locale in t.get_locales()
+    ]
 
-    layout.addWidget(label)
-    layout.addWidget(progress)
+    if current_language not in locales:
+        current_language = "en"
 
-    dialog.show()
+    languages.blockSignals(True)
+    languages.clear()
+    languages.addItems(locales)
+    languages.setCurrentText(current_language)
+    languages.blockSignals(False)
 
-version_launcher_value = "0.1.0"
+    on_language_changed(current_language)
+
+def restart_app():
+    global is_changed_language
+
+    print("[RESTART]: Попытка завершить")
+    print("[RESTART]:", is_changed_language)
+    if is_changed_language:
+        is_changed_language = False
+        # Копируем текущее окружение и очищаем следы временной папки PyInstaller,
+        # чтобы новый .exe распаковался заново и не упал с ошибкой
+        env = os.environ.copy()
+        env.pop("_MEIPASS2", None)
+
+        if getattr(sys, 'frozen', False):
+            # 1) программа собрана в pyinstaller
+            # sys.executable — это путь к самому .exe файлу
+            cmd = [sys.executable]
+        else:
+            # 2) запуск как голый исходник
+            # sys.executable — путь к python.exe, sys.argv[0] — путь к main.py
+            cmd = [sys.executable, os.path.abspath(sys.argv[0])]
+
+        # Запускаем новый чистый процесс (без старых аргументов)
+        subprocess.Popen(cmd, env=env)
+
+        # Закрываем текущее приложение
+        QApplication.quit()
+        os._exit(0)
+
+version_launcher_value = "0.2.0"
 
 thread = None
 installer = None
@@ -186,15 +231,20 @@ pages.addWidget(main_page)
 pages.addWidget(settings_page)
 
 main_layout = QVBoxLayout(main_page)
-settings_layout = QVBoxLayout(settings_page)
+settings_page_layout = QVBoxLayout(settings_page)
+settings_layout = QVBoxLayout()
 
 window.setCentralWidget(pages)
 
 # ========== переменные которые нужны раньше ==========
 
+t = Translator(settings)
 version_selector = QComboBox()
 info = QLabel()
-launch_button = QPushButton("Запустить")
+launch_button = QPushButton(t.ui.main_menu.button.launch)
+languages = QComboBox()
+warning_changed_language = QLabel(t.ui.settings.warning_changed_language)
+is_changed_language = False
 
 install_ui = InstallUI(version_selector, window)
 update_ui = CheckUpdatesUI(version_selector, window)
@@ -207,9 +257,12 @@ main_menu_header_layout = QHBoxLayout()
 settings_button = QPushButton("⛭")
 settings_button.setFixedSize(30, 30)
 settings_button.setFont(QFont("Arial", 13))
-settings_button.clicked.connect(lambda: pages.setCurrentWidget(settings_page))
+settings_button.clicked.connect(lambda: (
+    on_settings_opened(),
+    pages.setCurrentWidget(settings_page)
+    ))
 
-main_menu_header_layout.addWidget(QLabel("<b>Главное меню</b>"))
+main_menu_header_layout.addWidget(QLabel(t.ui.main_menu.title))
 main_menu_header_layout.addStretch()
 main_menu_header_layout.addWidget(settings_button)
 
@@ -221,38 +274,117 @@ settings_header_layout = QHBoxLayout()
 back_button = QPushButton("⮜")
 back_button.setFixedSize(30, 30)
 back_button.setFont(QFont("Arial", 13))
-back_button.clicked.connect(lambda: (pages.setCurrentWidget(main_page),
-                                     upd_data.populate_version_selector(version_selector,
-                                                                        upd_data.get_filtered_sorted_versions())))
+back_button.clicked.connect(lambda: (
+    pages.setCurrentWidget(main_page),
+    upd_data.populate_version_selector(
+        version_selector, upd_data.get_filtered_sorted_versions()),
+    restart_app()        
+    )
+)
 
-settings_header_layout.addWidget(QLabel("<b>Настройки лаунчера</b>"))
+settings_header_layout.addWidget(QLabel(t.ui.settings.title))
 settings_header_layout.addStretch()
 settings_header_layout.addWidget(back_button)
+settings_header_layout.setContentsMargins(9, 9, 9, 0)
+
+settings_page_layout.setContentsMargins(0, 0, 0, 9)
+settings_page_layout.addLayout(settings_header_layout)
 
 # настройки
 
+def on_language_changed(
+        language=None,
+        first_start=False,
+        is_user=False
+        ):
+    global is_changed_language
+    print("[ON LANGUAGE CHANGED]:", language)
+    if language is None:
+        language = languages.currentText()
+
+    if not first_start:
+        if is_user:
+            is_changed_language = True
+            warning_changed_language.show()
+
+    locales = [
+        str(locale).removesuffix(".json")
+        for locale in t.get_locales()
+    ]
+
+    if language not in locales:
+        language = "en"
+
+    t.set_language(language)
+
+selected_language = QHBoxLayout()
+languages.setPlaceholderText(t.common.language)
+# languages.setPlaceholderText(t.common.language)
+# selected_language.addWidget(QLabel("Выберите язык:"))
+selected_language.addWidget(QLabel(t.ui.settings.selected_language))
+selected_language.addStretch()
+selected_language.addWidget(languages)
+
+languages.currentTextChanged.connect(
+    lambda: settings.setValue("language", languages.currentText())
+    )
+languages.setCurrentText(settings.value("language", "en", type=str))
+
+languages.currentTextChanged.connect(lambda: on_language_changed(settings.value("language", "en", type=str), is_user=False))
+languages.textActivated.connect(lambda: on_language_changed(settings.value("language", "en", type=str), is_user=True))
+on_language_changed(
+    settings.value("language", "en", type=str),
+    first_start=True)
+
+warning_changed_language.setStyleSheet("color: yellow;")
+warning_changed_language.hide()
+
+scroll = QScrollArea()
+scroll.setWidgetResizable(True)
+
+scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+scroll.setFrameShape(QFrame.Shape.NoFrame)
+
+scroll.horizontalScrollBar().setEnabled(False)
+scroll.horizontalScrollBar().rangeChanged.connect(lambda: scroll.horizontalScrollBar().setValue(0))
+
+scroll.resizeEvent = lambda e: (
+    container.setFixedWidth(scroll.width()),
+    QScrollArea.resizeEvent(scroll, e)
+)
+
+container = QWidget()
+container.setLayout(settings_layout)
+
+container.setContentsMargins(0, 0, 2, 0)
+
+scroll.setWidget(container)
+
+settings_page_layout.addWidget(scroll)
+
 check_game_upd_on_start = QHBoxLayout()
 settings_lib.add_setting(layout=check_game_upd_on_start,
-                         text="Проверять обновления игры при запуске",
+                         text=t.ui.settings.check_game_updates,
                          settings=settings,
                          value="check_game_upd_on_start", default_value=False, type=bool,
                          add_stretch=True)
 
 check_launcher_upd_on_start = QHBoxLayout()
 settings_lib.add_setting(layout=check_launcher_upd_on_start,
-                         text="Проверять обновления лаунчера при запуске",
+                         text=t.ui.settings.check_launcher_updates,
                          settings=settings,
                          value="check_launcher_upd_on_start", default_value=True, type=bool,
                          add_stretch=True)
 
 minimize_on_start_game = QHBoxLayout()
 settings_lib.add_setting(layout=minimize_on_start_game,
-                         text="Сворачивать лаунчер при запуске игры",
+                         text=t.ui.settings.minimize_when_started,
                          settings=settings,
                          value="minimize_on_start_game", default_value=True, type=bool,
                          add_stretch=True)
 
-path_text = QLabel("Путь к папке игры:")
+path_text = QLabel(t.ui.settings.game_path)
 
 path_layout = QHBoxLayout()
 path_input = QLineEdit()
@@ -260,18 +392,18 @@ path_input.setText(settings.value("game_path", ""))
 path_input.textChanged.connect(
     lambda: settings.setValue("game_path", path_input.text())
 )
-path_input.setPlaceholderText("Введите путь к папке игры")
-open_button = QPushButton("Выбрать папку")
+path_input.setPlaceholderText(t.ui.settings.enter_game_path)
+open_button = QPushButton(t.ui.settings.select_folder)
 open_button.clicked.connect(
     lambda: path_input.setText(
-        QFileDialog.getExistingDirectory(window, "Выбрать папку игры")
+        QFileDialog.getExistingDirectory(window, t.ui.settings.select_game_folder)
     )
 )
 path_layout.addWidget(path_input)
 path_layout.addWidget(open_button)
 
 version_layout = QVBoxLayout()
-version_layout.addWidget(QLabel("Показывать версии в списке версий:"))
+version_layout.addWidget(QLabel(t.ui.settings.show_versions_in_list))
 
 for version in ["alpha", "beta", "rc", "release"]:
     row = QHBoxLayout()
@@ -286,21 +418,35 @@ for version in ["alpha", "beta", "rc", "release"]:
 
 double_check = QHBoxLayout()
 settings_lib.add_setting(layout=double_check,
-                         text="Повторно спрашивать при удалении версии",
+                         text=t.ui.settings.delete_double_check,
                          settings=settings,
                          value="double_check", default_value=True, type=bool,
                          add_stretch=True)
 
-update_launcher = QPushButton("Проверить на наличие обновлений лаунчера")
+delete_templates = QHBoxLayout()
+settings_lib.add_setting(layout=delete_templates,
+                         text=t.ui.settings.delete_templates,
+                         settings=settings,
+                         value="delete_templates", default_value=True, type=bool,
+                         add_stretch=True)
+delete_temp_button = QPushButton()
+delete_temp_button.setText(t.ui.settings.button.clear_templates)
+delete_temp_button.clicked.connect(install.on_clear_temp_folder)
+# delete_templates.addWidget(delete_temp_button)
+
+
+update_launcher = QPushButton(t.ui.settings.button.check_launcher_updates)
 
 version_launcher = QLabel(version_launcher_value)
 
 version_launcher.setFont(QFont("Arial", 8))
 version_launcher.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
-settings_layout.setSpacing(3)
+settings_layout.setSpacing(5)
 
-settings_layout.addLayout(settings_header_layout)
+
+settings_layout.addLayout(selected_language)
+settings_layout.addWidget(warning_changed_language)
 settings_layout.addLayout(check_game_upd_on_start)
 settings_layout.addLayout(check_launcher_upd_on_start)
 settings_layout.addLayout(minimize_on_start_game)
@@ -308,6 +454,8 @@ settings_layout.addWidget(path_text)
 settings_layout.addLayout(path_layout)
 settings_layout.addLayout(version_layout)
 settings_layout.addLayout(double_check)
+settings_layout.addLayout(delete_templates)
+settings_layout.addWidget(delete_temp_button)
 settings_layout.addStretch()
 settings_layout.addWidget(update_launcher)
 settings_layout.addWidget(version_launcher)
@@ -316,7 +464,7 @@ settings_layout.addWidget(version_launcher)
 
 top_layout = QVBoxLayout()
 
-desc_versions = QLabel("Описание версии")
+desc_versions = QLabel(t.ui.main_menu.description.title)
 desc_versions.setAlignment(
     Qt.AlignmentFlag.AlignTop
 )
@@ -327,12 +475,12 @@ def set_desc_version(description: QLabel):
     current_text_version_selector = version_selector.currentText()
     print("set_desc_version получил", current_text_version_selector)
     if current_text_version_selector == "":
-        description.setText("Сначала выберете версию")
+        description.setText(t.ui.main_menu.description.select_version)
     else:
         description.setText(
             vslib.read_versions()
-            .get(current_text_version_selector, {"body": "Я не знаю что делать, такой версии нет"})
-            .get("body", "Нет описания у версии")
+            .get(current_text_version_selector, {"body": t.ui.main_menu.description.missing_version})
+            .get("body", t.ui.main_menu.description.missing_description)
         )
     return description
 
@@ -368,24 +516,24 @@ info.setAlignment(
 
 def cancel_install():
     cancel_event.set()
-    info.setText("Отмена установки...")
+    info.setText(t.info.install.cancellation)
     install_ui.on_waiting(False)
     install_delete_button.setEnabled(False)
     install_ui.reset_progress_bar()
     set_button_state("install")
     install_delete_button.setEnabled(True)
-    info.setText("Установка отменена")
+    info.setText(t.info.install.cancelled)
 
 def delete_version():
     print("[DELETE VERSION]")
 
     version = version_selector.currentText()
 
-    if question("Удаление версии", f"Удалить версию {version}?") and (
+    if question(t.info.delete.deleting_version, t.dialog.warning.delete_version(version=version)) and (
         not settings.value("double_check", True, type=bool)
         or question(
-            "Повторное подтверждение",
-            f"Все файлы версии {version} будут безвозвратно стерты с диска.\nПродолжить?",
+            t.dialog.warning.double_check,
+            t.dialog.warning.all_files_will_be_deleted(version=version),
             is_warning=True,
             default_no=True)
             ):
@@ -431,11 +579,16 @@ def delete_version():
 
 def check_updates_main():
     global thread, updater
+    print("[DEBUG]: settings(game_path) =", settings.value("game_path", "NO", type=str))
 
-    version = version_selector.currentText()
+    if not check_updates.check():
+        return
+
+    if not check_updates.check(version, version_selector):
+        return
 
     thread = QThread()
-    updater = check_updates.Updater(version)
+    updater = check_updates.Updater()
 
     update_ui.set_operation_enabled(False)
 
@@ -543,26 +696,26 @@ def launch_version():
     else:
         QMessageBox.critical(
             window,
-            "Ошибка",
-            "Версия не установлена."
+            t.common.error,
+            t.dialog.error.launch.version_not_installed
         )
 
 button_state = "install"
 cancel_event = Event()
 
-install_delete_button = QPushButton("Установить")
+install_delete_button = QPushButton(t.ui.main_menu.button.install)
 install_delete_button.clicked.connect(main_action)
 
 launch_button.clicked.connect(launch_version)
 
-update_button = QPushButton("Проверить на наличие новых версий")
+update_button = QPushButton(t.ui.main_menu.button.check_updates)
 update_button.clicked.connect(check_updates_main)
 
 versions = upd_data.get_filtered_sorted_versions()
 
 version_selector.currentTextChanged.connect(on_version_changed)
 
-version_selector.setPlaceholderText("Выберете версию")
+version_selector.setPlaceholderText(t.ui.main_menu.version_selector.select)
 version_selector.setCurrentIndex(-1)
 for version, is_installed in versions.items():
     # print(number)

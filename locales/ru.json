@@ -94,7 +94,7 @@
 
             "button": {
                 "check_launcher_updates": "Проверить на наличие обновлений лаунчера",
-                "delete_templates": "Очистить временные файлы"
+                "clear_templates": "Очистить временные файлы"
             },
 
             "game_path": "Путь к папке игры:",

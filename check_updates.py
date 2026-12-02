@@ -8,11 +8,14 @@ import os
 import shutil
 import system_definition as sys_def
 import github_api as gh_api
+from translator import Translator
 
 url = "https://api.github.com/repos/imefo0/3l-launcher-test/releases"
 
 settings = QSettings("3L", "3L Launcher")
 window = QMainWindow()
+
+t = Translator(settings)
 
 build_name = "last_light_leaving"
 
@@ -23,17 +26,17 @@ def update_versions(info_callback=None, is_waiting=None):
         is_waiting.emit(True)
     versions = synchronize_versions(info_callback)
 
-    if info_callback: info_callback.emit("Запись версий в реестр")
+    if info_callback: info_callback.emit(t.info.common.writing_to_registry)
     vslib.write_versions(versions)
 
     print(versions)
-    if info_callback: info_callback.emit("Список версий обновлен")
+    if info_callback: info_callback.emit(t.info.check_updates.updated)
     print("[CHECK UPD]: список версий обновлен")
 
     if is_waiting is not None: is_waiting.emit(False)
 
 def get_remote_versions(info_callback=None) -> dict[str, dict[str, str | bool]]:
-    if info_callback: info_callback.emit("Получение списка установленных версий")
+    if info_callback: info_callback.emit(t.info.check_updates.getting_remote_versions)
     print("[CHECK UPD]: получение списка remote версий")
 
     response = gh_api.github_get(url, params={"per_page": 100})
@@ -50,9 +53,9 @@ def get_remote_versions(info_callback=None) -> dict[str, dict[str, str | bool]]:
         is_prerelease = release.get("prerelease", False)
 
         versions[tag] = {
-            "body": release.get("body", "У этой версии нет описания"),
+            "body": release.get("body", t.ui.main_menu.description.missing_description),
             "published_at": published_at,
-            "user_published_at": vslib.format_date(published_at) if published_at else "Время неизвестно",
+            "user_published_at": vslib.format_date(published_at) if published_at else t.info.common.unknown_time,
             "prerelease": is_prerelease,
             "user_prerelease": "prerelease" if is_prerelease else "release"
         }
@@ -63,7 +66,7 @@ def get_remote_versions(info_callback=None) -> dict[str, dict[str, str | bool]]:
 def get_local_versions(info_callback=None) -> dict[str, bool]:
     result = {} # TODO: сделать формат вывода
 
-    if info_callback: info_callback.emit("Получение данные об операционной системе")
+    if info_callback: info_callback.emit(t.info.check_updates.getting_os_data)
     print("[CHECK UPD]: проверка ОС")
     format_start_game = {
         "windows": ".exe",
@@ -76,12 +79,12 @@ def get_local_versions(info_callback=None) -> dict[str, bool]:
         os.makedirs(os.path.dirname(local_path), exist_ok=True)
         return result
 
-    if info_callback: info_callback.emit("Получение локального списка версий")
+    if info_callback: info_callback.emit(t.info.check_updates.getting_local_versions)
     print("[CHECK UPD]: получаем локальный список версий")
 
     versions_names = [version.name for version in local_path.iterdir() if version.is_dir()]
 
-    if info_callback: info_callback.emit("Проверка на существование исполняемого файла")
+    if info_callback: info_callback.emit(t.info.install.checking_executable)
     print("[CHECK UPD]: проверяем на исполняемый файл")
     for version_name in versions_names:
         start_game_file = local_path / version_name / f"{build_name}{format_start_game.get(os_name, "")}"
@@ -100,7 +103,7 @@ def synchronize_versions(info_callback=None) -> dict[str, dict[str, str | bool]]
     local_versions = get_local_versions(info_callback)
 
     print("[CHECK UPD]: синхронизация remote и local")
-    if info_callback: info_callback.emit("Синхронизация локальных и скачанных данных")
+    if info_callback: info_callback.emit(t.info.install.syncing_versions)
 
     for version in remote_versions:
         remote_versions[version]["is_installed"] = local_versions.get(version, False)

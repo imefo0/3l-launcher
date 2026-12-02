@@ -48,7 +48,7 @@ class BaseUI(QObject):
     def on_error(self, message):
         QMessageBox.critical(
             self.window,
-            "Ошибка",
+            t.common.error,
             message
         )
 
@@ -99,7 +99,7 @@ class CheckUpdatesUI(BaseUI):
 class DeleteUI(BaseUI):
     @Slot()
     def on_refusal(self):
-        self.on_info("Отказ пользователя")
+        self.on_info(t.info.delete.decline)
         self.clear_info()
 
 def set_button_state(state):
@@ -110,10 +110,10 @@ def set_button_state(state):
     button_state = state
 
     texts = {
-        "install": "Установить",
-        "cancel": "Отмена",
-        "delete": "Удалить",
-        "none": "Нет версии"
+        "install": t.ui.main_menu.button.install,
+        "cancel": t.ui.main_menu.button.cancel,
+        "delete": t.ui.main_menu.button.delete,
+        "none": t.common.none
     }
 
     install_delete_button.setText(texts[state])
@@ -214,9 +214,10 @@ window.setCentralWidget(pages)
 
 # ========== переменные которые нужны раньше ==========
 
+t = Translator(settings)
 version_selector = QComboBox()
 info = QLabel()
-launch_button = QPushButton("Запустить")
+launch_button = QPushButton(t.ui.main_menu.button.launch)
 languages = QComboBox()
 
 install_ui = InstallUI(version_selector, window)
@@ -235,7 +236,7 @@ settings_button.clicked.connect(lambda: (
     pages.setCurrentWidget(settings_page)
     ))
 
-main_menu_header_layout.addWidget(QLabel("<b>Главное меню</b>"))
+main_menu_header_layout.addWidget(QLabel(t.ui.main_menu.title))
 main_menu_header_layout.addStretch()
 main_menu_header_layout.addWidget(settings_button)
 
@@ -251,7 +252,7 @@ back_button.clicked.connect(lambda: (pages.setCurrentWidget(main_page),
                                      upd_data.populate_version_selector(version_selector,
                                                                         upd_data.get_filtered_sorted_versions())))
 
-settings_header_layout.addWidget(QLabel("<b>Настройки лаунчера</b>"))
+settings_header_layout.addWidget(QLabel(t.ui.settings.title))
 settings_header_layout.addStretch()
 settings_header_layout.addWidget(back_button)
 
@@ -290,26 +291,26 @@ on_language_changed(settings.value("language", "en", type=str))
 
 check_game_upd_on_start = QHBoxLayout()
 settings_lib.add_setting(layout=check_game_upd_on_start,
-                         text="Проверять обновления игры при запуске",
+                         text=t.ui.settings.check_game_updates,
                          settings=settings,
                          value="check_game_upd_on_start", default_value=False, type=bool,
                          add_stretch=True)
 
 check_launcher_upd_on_start = QHBoxLayout()
 settings_lib.add_setting(layout=check_launcher_upd_on_start,
-                         text="Проверять обновления лаунчера при запуске",
+                         text=t.ui.settings.check_launcher_updates,
                          settings=settings,
                          value="check_launcher_upd_on_start", default_value=True, type=bool,
                          add_stretch=True)
 
 minimize_on_start_game = QHBoxLayout()
 settings_lib.add_setting(layout=minimize_on_start_game,
-                         text="Сворачивать лаунчер при запуске игры",
+                         text=t.ui.settings.minimize_when_started,
                          settings=settings,
                          value="minimize_on_start_game", default_value=True, type=bool,
                          add_stretch=True)
 
-path_text = QLabel("Путь к папке игры:")
+path_text = QLabel(t.ui.settings.game_path)
 
 path_layout = QHBoxLayout()
 path_input = QLineEdit()
@@ -317,18 +318,18 @@ path_input.setText(settings.value("game_path", ""))
 path_input.textChanged.connect(
     lambda: settings.setValue("game_path", path_input.text())
 )
-path_input.setPlaceholderText("Введите путь к папке игры")
-open_button = QPushButton("Выбрать папку")
+path_input.setPlaceholderText(t.ui.settings.enter_game_path)
+open_button = QPushButton(t.ui.settings.select_folder)
 open_button.clicked.connect(
     lambda: path_input.setText(
-        QFileDialog.getExistingDirectory(window, "Выбрать папку игры")
+        QFileDialog.getExistingDirectory(window, t.ui.settings.select_game_folder)
     )
 )
 path_layout.addWidget(path_input)
 path_layout.addWidget(open_button)
 
 version_layout = QVBoxLayout()
-version_layout.addWidget(QLabel("Показывать версии в списке версий:"))
+version_layout.addWidget(QLabel(t.ui.settings.show_versions_in_list))
 
 for version in ["alpha", "beta", "rc", "release"]:
     row = QHBoxLayout()
@@ -343,12 +344,12 @@ for version in ["alpha", "beta", "rc", "release"]:
 
 double_check = QHBoxLayout()
 settings_lib.add_setting(layout=double_check,
-                         text="Повторно спрашивать при удалении версии",
+                         text=t.ui.settings.delete_double_check,
                          settings=settings,
                          value="double_check", default_value=True, type=bool,
                          add_stretch=True)
 
-update_launcher = QPushButton("Проверить на наличие обновлений лаунчера")
+update_launcher = QPushButton(t.ui.settings.button.check_launcher_updates)
 
 version_launcher = QLabel(version_launcher_value)
 
@@ -374,7 +375,7 @@ settings_layout.addWidget(version_launcher)
 
 top_layout = QVBoxLayout()
 
-desc_versions = QLabel("Описание версии")
+desc_versions = QLabel(t.ui.main_menu.description.title)
 desc_versions.setAlignment(
     Qt.AlignmentFlag.AlignTop
 )
@@ -385,12 +386,12 @@ def set_desc_version(description: QLabel):
     current_text_version_selector = version_selector.currentText()
     print("set_desc_version получил", current_text_version_selector)
     if current_text_version_selector == "":
-        description.setText("Сначала выберете версию")
+        description.setText(t.ui.main_menu.description.select_version)
     else:
         description.setText(
             vslib.read_versions()
-            .get(current_text_version_selector, {"body": "Я не знаю что делать, такой версии нет"})
-            .get("body", "Нет описания у версии")
+            .get(current_text_version_selector, {"body": t.ui.main_menu.description.missing_version})
+            .get("body", t.ui.main_menu.description.missing_description)
         )
     return description
 
@@ -426,24 +427,24 @@ info.setAlignment(
 
 def cancel_install():
     cancel_event.set()
-    info.setText("Отмена установки...")
+    info.setText(t.info.install.cancellation)
     install_ui.on_waiting(False)
     install_delete_button.setEnabled(False)
     install_ui.reset_progress_bar()
     set_button_state("install")
     install_delete_button.setEnabled(True)
-    info.setText("Установка отменена")
+    info.setText(t.info.install.cancelled)
 
 def delete_version():
     print("[DELETE VERSION]")
 
     version = version_selector.currentText()
 
-    if question("Удаление версии", f"Удалить версию {version}?") and (
+    if question(t.info.delete.deleting_version, t.dialog.warning.delete_version(version=version)) and (
         not settings.value("double_check", True, type=bool)
         or question(
-            "Повторное подтверждение",
-            f"Все файлы версии {version} будут безвозвратно стерты с диска.\nПродолжить?",
+            t.dialog.warning.double_check,
+            t.dialog.warning.all_files_will_be_deleted(version=version),
             is_warning=True,
             default_no=True)
             ):
@@ -601,26 +602,26 @@ def launch_version():
     else:
         QMessageBox.critical(
             window,
-            "Ошибка",
-            "Версия не установлена."
+            t.common.error,
+            t.dialog.error.launch.version_not_installed
         )
 
 button_state = "install"
 cancel_event = Event()
 
-install_delete_button = QPushButton("Установить")
+install_delete_button = QPushButton(t.ui.main_menu.button.install)
 install_delete_button.clicked.connect(main_action)
 
 launch_button.clicked.connect(launch_version)
 
-update_button = QPushButton("Проверить на наличие новых версий")
+update_button = QPushButton(t.ui.main_menu.button.check_updates)
 update_button.clicked.connect(check_updates_main)
 
 versions = upd_data.get_filtered_sorted_versions()
 
 version_selector.currentTextChanged.connect(on_version_changed)
 
-version_selector.setPlaceholderText("Выберете версию")
+version_selector.setPlaceholderText(t.ui.main_menu.version_selector.select)
 version_selector.setCurrentIndex(-1)
 for version, is_installed in versions.items():
     # print(number)

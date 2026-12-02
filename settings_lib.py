@@ -20,6 +20,7 @@ def ensure_defaults() -> None:
         "version_rc": True,
         "version_release": True,
         "game_path": "",
+        "language": "en"
     }
     
     changed = False

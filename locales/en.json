@@ -29,7 +29,6 @@
             "checking_compatibility": "Checking compatibility",
             "getting_data_about_version": "Getting version information",
             "search_build": "Searching for a build for your system",
-            "build_not_found": "No build found for your system",
             "getting_metadata": "Getting information about download",
             "checking_hash": "Checking file integrity",
             "extracting_archive": "Extracting game files",
@@ -63,7 +62,10 @@
                 "archive_is_corrupted": "Installed archive is corrupted",
                 "executable_missing": "Executable file game not found",
                 "server_error": "Error with server or no internet connection",
-                "folder_already_exists": "This version folder already exists"
+                "folder_already_exists": "This version folder already exists",
+                "build_not_found": "No build found for your system",
+                "hashes_dont_match": "The archive doesn't match the expected file.",
+                "missing_game_path": "Unable to install this version. Enter the game folder path."
             }
         },
         "warning": {
@@ -87,6 +89,7 @@
             "delete_double_check": "Confirm before deleting",
             "selected_language": "Selected language",
             "select_language": "Select language",
+            "warning_changed_language": "Applies after restart!",
 
             "button": {
                 "check_launcher_updates": "Check launcher updates"

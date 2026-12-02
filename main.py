@@ -26,11 +26,19 @@ from PySide6.QtCore import (
     Slot,
     QProcess
     )
-from PySide6.QtGui import QColor, QPalette, QFont
+from PySide6.QtGui import QColor, QPalette, QFont, QIcon
 import subprocess
 import os
 
-app = QApplication()
+def resource_path(relative: str) -> str:
+    if getattr(sys, 'frozen', False):
+        base = Path(getattr(sys, '_MEIPASS', Path(sys.executable).parent))
+    else:
+        base = Path(__file__).resolve().parent
+    return str(base / relative)
+
+app = QApplication(sys.argv)
+app.setWindowIcon(QIcon(resource_path("assets/3l_launcher_icon.ico")))
 
 import install
 import delete

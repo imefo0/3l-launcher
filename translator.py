@@ -2,7 +2,14 @@ import json
 from pathlib import Path
 from PySide6.QtCore import QSettings
 from PySide6.QtWidgets import QMainWindow
-# FROMTO: начал добавлять поддержку QSettings и настраивал в настройках сам language
+import sys
+
+def _default_locales_dir() -> Path:
+    if getattr(sys, 'frozen', False):
+        base = Path(getattr(sys, '_MEIPASS', Path(sys.executable).parent))
+    else:
+        base = Path(__file__).resolve().parent
+    return base / 'locales'
 
 class TranslationString(str):
     def __call__(self, **kwargs) -> str:
@@ -40,14 +47,14 @@ class LangNode:
 
 class Translator:
     # main class
-    def __init__(self, settings, locales_dir: str = "locales", default_lang: str = "en"):
+    def __init__(self, settings, locales_dir = None, default_lang: str = "en"):
         self._settings = settings
-        self._locales_dir = Path(locales_dir)
+        self._locales_dir = Path(locales_dir) if locales_dir else _default_locales_dir()
         self._default_lang = default_lang
         self._fallback_data = self._load_json(default_lang)
         self._root = LangNode(self._fallback_data)
         self.set_language(
-            self._settings.value("language", self.default_lang, type=str)
+            self._settings.value("language", self._default_lang, type=str)
         )
 
     def _load_json(self, lang_code: str) -> dict:

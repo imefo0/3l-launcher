@@ -258,16 +258,6 @@ def install(
         if info_callback: info_callback.emit("Установка завершена")
         print("установка завершена")
 
-        # answer = QMessageBox.question(
-        #     window,
-        #     "Удаление временных файлов",
-        #     "Хотите удалить временные файлы?",
-        #     QMessageBox.StandardButton.Yes |
-        #     QMessageBox.StandardButton.No
-        # )
-        # if answer == QMessageBox.StandardButton.Yes:
-        #     shutil.rmtree(temp_path)
-
         # TODO: добавить потом защиту от zip slip
         # TODO: прям потом
 

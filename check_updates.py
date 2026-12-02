@@ -34,7 +34,7 @@ def update_versions(info_callback=None, is_waiting=None):
 
 def get_remote_versions(info_callback=None) -> dict[str, dict[str, str | bool]]:
     if info_callback: info_callback.emit("Получение списка установленных версий")
-    print("[CHECK UPD]: получение списка установленных версий")
+    print("[CHECK UPD]: получение списка remote версий")
 
     response = gh_api.github_get(url, params={"per_page": 100})
     response.raise_for_status()

@@ -107,7 +107,7 @@ class Deleter(QObject):
             )
             self.success.emit()
         except InterruptedError:
-            print("Установка отменена")
+            print("Удаление отменено")
         except Exception as e:
             self.error.emit(str(e))
         finally:

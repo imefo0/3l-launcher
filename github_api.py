@@ -12,8 +12,8 @@ def github_get(url, timeout=15, **kwargs):
     if token:
         headers["Authorization"] = f"Bearer {token}"
 
-    print("Токен найден:", bool(token))
-    print("Авторизация:", bool(headers.get("Authorization")))
+    print("[GITHUB]: Токен найден:", bool(token))
+    print("[GITHUB]: Авторизация:", bool(headers.get("Authorization")))
 
     return requests.get(
         url,

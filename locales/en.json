@@ -60,7 +60,7 @@
                 "release_not_found": "Version not found",
                 "file_is_corrupted": "Installed file is corrupted. Try reinstalling.",
                 "incorrect_archive_size": "Size of installed archive is incorrect",
-                "archive_is_corrupted": "Установленный архив поврежден",
+                "archive_is_corrupted": "Installed archive is corrupted",
                 "executable_missing": "Executable file game not found",
                 "server_error": "Error with server or no internet connection",
                 "folder_already_exists": "This version folder already exists"

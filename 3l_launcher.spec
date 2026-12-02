@@ -9,7 +9,7 @@ a = Analysis(
     ['main.py'],
     pathex=[],
     binaries=[],
-    datas=[LOCALES],
+    datas=[(str(LOCALES), 'locales')],
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},

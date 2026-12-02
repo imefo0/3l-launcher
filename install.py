@@ -10,9 +10,12 @@ import system_definition as sys_def
 import hash_checker
 import github_api as gh_api
 import os
+from translator import Translator
 
 settings = QSettings("3L", "3L Launcher")
 window = QMainWindow()
+
+t = Translator(settings)
 
 url = "https://api.github.com/repos/imefo0/3l-launcher-test/releases"
 
@@ -27,11 +30,13 @@ def on_clear_temp_folder():
     print("[CLEAR TEMP FOLDER]: fail")
 
 def check(version: str, version_selector: QComboBox) -> bool:
+    # TODO: добавить потом чтобы мы могли вручную добавить папку игры
+    # если будет ошибка то предложить создать
     if version_selector.currentText() == "":
         QMessageBox.information(
             window,
-            "Справка",
-            "Сначала выберете версию"
+            t.common.help,
+            t.dialog.help.first_select_version
         )
         return False
 
@@ -39,16 +44,16 @@ def check(version: str, version_selector: QComboBox) -> bool:
     if versions[version].get("is_installed", False):
         QMessageBox.information(
             window,
-            "Справка",
-            f"Эта версия уже установлена"
+            t.common.help,
+            t.dialog.help.is_installed
         )
         return False
 
     if settings.value("game_path", "") == "":
         QMessageBox.critical(
             window,
-            "Ошибка",
-            f"Не удалось установить версию. Введите путь к папке игры"
+            t.common.error,
+            t.dialog.error.install.missing_game_path
         )
         return False
 
@@ -69,10 +74,10 @@ def install(
         ):
     def check_cancel():
         if cancel_event and cancel_event.is_set():
-            raise InterruptedError("Установка отменена")
+            raise InterruptedError(t.info.install.cancelled)
 
     try:
-        if info_callback: info_callback.emit("Подготовка")
+        if info_callback: info_callback.emit(t.info.common.preparing)
         if progress_callback and is_waiting is not None: is_waiting.emit(True)
 
         chunk_size = 8192
@@ -99,12 +104,12 @@ def install(
 
         check_cancel()
 
-        if info_callback: info_callback.emit("Проверка на совместимость")
+        if info_callback: info_callback.emit(t.info.install.checking_compatibility)
         if os_name not in executable_names:
-            raise Exception("К сожалению, операционная система не поддерживается.")
+            raise Exception(t.dialog.error.install.os_not_supported)
 
         if arch is None:
-            raise Exception("К сожалению, данная архитектура процессора не поддерживается.")
+            raise Exception(t.dialog.error.install.arch_not_supported)
 
         # game-(windows/linux/macos)-(x86/x64/arm64).zip
         expected_name = f"3l-{os_name}-{arch}.zip"
@@ -114,7 +119,7 @@ def install(
         final_version_path = versions_path / version
 
         check_cancel()
-        if info_callback: info_callback.emit("Установка данных о версий")
+        if info_callback: info_callback.emit(t.info.install.getting_data_about_version)
         response = gh_api.github_get(url)
         response.raise_for_status()
 
@@ -128,10 +133,10 @@ def install(
         check_cancel()
 
         if release is None:
-            raise Exception("Релиз не найден")
+            raise Exception(t.dialog.error.install.release_not_found)
         print("установка: релиз есть")
 
-        if info_callback: info_callback.emit("Поиск сборки под эту платформу")
+        if info_callback: info_callback.emit(t.info.install.search_build)
 
         assets = release.get("assets", [])
 
@@ -146,16 +151,16 @@ def install(
         check_cancel()
 
         if asset is None:
-            raise Exception(f"Сборка {expected_name} не найдена")
+            raise Exception(t.dialog.error.install.build_not_found)
         print("установка: сборка найдена")
 
-        if info_callback: info_callback.emit("Получение метаданных о сборке")
+        if info_callback: info_callback.emit(t.info.install.getting_metadata)
         download_url = asset["browser_download_url"]
         file_size = asset["size"]
         file_hash = str(asset["digest"]).removeprefix("sha256:")
 
         if file_size <= 0:
-            raise Exception("Некорректный размер файла")
+            raise Exception(t.dialog.error.install.incorrect_archive_size)
 
         response = gh_api.github_get(download_url, stream=True, timeout=30)
         response.raise_for_status()
@@ -165,7 +170,7 @@ def install(
         check_cancel()
 
         if progress_callback and is_waiting is not None: is_waiting.emit(False)
-        if info_callback: info_callback.emit("Установка версии")
+        if info_callback: info_callback.emit(t.info.install.installing_version)
         
         with open(archive_path, "wb") as file:
             for chunk in response.iter_content(chunk_size=chunk_size):
@@ -183,14 +188,14 @@ def install(
         check_cancel()
 
         if progress_callback and is_waiting is not None: is_waiting.emit(True)
-        if info_callback: info_callback.emit("Проверка контрольных сумм")
+        if info_callback: info_callback.emit(t.info.install.checking_hash)
 
         if not hash_checker.check_hash_2_files((temp_path / expected_name), file_hash):
-            raise Exception("Контрольная сумма файла не совпадает с ожидаемым. Скачанный файл поврежден")
+            raise Exception(t.dialog.error.install.hashes_dont_match)
         else: print("установка: sha256 совпали")
 
         if progress_callback and is_waiting is not None: is_waiting.emit(False)
-        if info_callback: info_callback.emit("Распаковка архива")
+        if info_callback: info_callback.emit(t.info.install.extracting_archive)
 
         check_cancel()
 
@@ -198,7 +203,7 @@ def install(
             bad_file = archive.testzip()
 
             if bad_file is not None:
-                raise Exception("Архив поврежден")
+                raise Exception(t.dialog.error.install.file_is_corrupted)
 
             members = archive.infolist()
             total_size = sum(member.file_size for member in members)
@@ -235,12 +240,12 @@ def install(
             executable = temp_path / version / executable_names[os_name]
 
             if not executable.exists():
-                raise Exception("В архиве отсутствует исполняемый файл игры.")
+                raise Exception(t.dialog.error.install.executable_missing)
 
             print("установка: есть исполняемый файл игры")
 
             if (versions_path / version).exists():
-                raise Exception("Папка этой версии уже существует")
+                raise Exception(t.dialog.error.install.folder_is_exist)
 
             check_cancel()
 
@@ -254,7 +259,7 @@ def install(
 
         if progress_callback: progress_callback.emit(0)
 
-        if info_callback: info_callback.emit("Запись версии в реестр")
+        if info_callback: info_callback.emit(t.info.common.writing_to_registry)
         if progress_callback and is_waiting is not None: is_waiting.emit(True)
         versions[version]["is_installed"] = True
         vslib.write_versions(versions)
@@ -267,24 +272,14 @@ def install(
         installation_completed = True
 
         if progress_callback and is_waiting is not None: is_waiting.emit(False)
-        if info_callback: info_callback.emit("Установка завершена")
+        if info_callback: info_callback.emit(t.info.install.completed)
         print("установка завершена")
-
-        # answer = QMessageBox.question(
-        #     window,
-        #     "Удаление временных файлов",
-        #     "Хотите удалить временные файлы?",
-        #     QMessageBox.StandardButton.Yes |
-        #     QMessageBox.StandardButton.No
-        # )
-        # if answer == QMessageBox.StandardButton.Yes:
-        #     shutil.rmtree(temp_path)
 
         # TODO: добавить потом защиту от zip slip
         # TODO: прям потом
 
     except requests.exceptions.RequestException:
-        raise Exception(f"Ошибка с сервером или нет подключения к интернету")
+        raise Exception(t.dialog.error.install.server_error)
 
     finally:
         if not installation_completed:

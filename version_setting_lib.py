@@ -7,9 +7,12 @@ from PySide6.QtWidgets import QMessageBox, QMainWindow
 import os
 import platform
 import shutil
+from translator import Translator
 
 settings = QSettings("3L", "3L Launcher")
 window = QMainWindow()
+
+t = Translator(settings)
 
 versions_path = Path(settings.value("game_path", "")) / "config" / "versions.toml"
 installed_path = Path(settings.value("game_path", "")) / "config" / "installed.toml"
@@ -20,8 +23,8 @@ def check_file(file_path, massage=True) -> bool:
         if massage:
             QMessageBox.critical(
                 window,
-                "Ошибка",
-                f"Введите путь к папке игры"
+                t.common.error,
+                t.common.missing_game_path
             )
         return False
     return True

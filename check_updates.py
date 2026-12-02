@@ -2,7 +2,7 @@ import requests
 import version_setting_lib as vslib
 from pathlib import Path
 from PySide6.QtCore import QSettings, Signal, Slot, QObject
-from PySide6.QtWidgets import QMainWindow
+from PySide6.QtWidgets import QMainWindow, QComboBox, QMessageBox
 import platform
 import os
 import shutil
@@ -17,6 +17,18 @@ window = QMainWindow()
 build_name = "last_light_leaving"
 
 local_path = Path(settings.value("game_path", "")) / "versions"
+
+def check(version: str, version_selector: QComboBox) -> bool:
+    if settings.value("game_path", "") == "":
+        QMessageBox.critical(
+            window,
+            "Ошибка",
+            f"Не удалось проверить на обновления версий. Введите путь к папке игры"
+        )
+        return False
+
+    return True
+
 
 def update_versions(info_callback=None, is_waiting=None):
     if is_waiting is not None: 

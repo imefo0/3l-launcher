@@ -13,7 +13,9 @@ from PySide6.QtWidgets import (
     QComboBox,
     QFrame,
     QFileDialog,
-    QDialog, QProgressBar
+    QDialog, QProgressBar,
+    QScrollArea,
+    QSizePolicy
     )
 from PySide6.QtCore import (
     Qt,
@@ -186,7 +188,8 @@ pages.addWidget(main_page)
 pages.addWidget(settings_page)
 
 main_layout = QVBoxLayout(main_page)
-settings_layout = QVBoxLayout(settings_page)
+settings_page_layout = QVBoxLayout(settings_page)
+settings_layout = QVBoxLayout()
 
 window.setCentralWidget(pages)
 
@@ -228,8 +231,36 @@ back_button.clicked.connect(lambda: (pages.setCurrentWidget(main_page),
 settings_header_layout.addWidget(QLabel("<b>Настройки лаунчера</b>"))
 settings_header_layout.addStretch()
 settings_header_layout.addWidget(back_button)
+settings_header_layout.setContentsMargins(9, 9, 9, 0)
+
+settings_page_layout.setContentsMargins(0, 0, 0, 9)
+settings_page_layout.addLayout(settings_header_layout)
 
 # настройки
+
+scroll = QScrollArea()
+scroll.setWidgetResizable(True)
+
+scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+scroll.setFrameShape(QFrame.Shape.NoFrame)
+
+scroll.horizontalScrollBar().setEnabled(False)
+scroll.horizontalScrollBar().rangeChanged.connect(lambda: scroll.horizontalScrollBar().setValue(0))
+
+scroll.resizeEvent = lambda e: (
+    container.setFixedWidth(scroll.width()),
+    QScrollArea.resizeEvent(scroll, e)
+)
+
+container = QWidget()
+container.setLayout(settings_layout)
+
+container.setContentsMargins(0, 0, 2, 0)
+
+scroll.setWidget(container)
+
+settings_page_layout.addWidget(scroll)
 
 check_game_upd_on_start = QHBoxLayout()
 settings_lib.add_setting(layout=check_game_upd_on_start,
@@ -298,9 +329,8 @@ version_launcher = QLabel(version_launcher_value)
 version_launcher.setFont(QFont("Arial", 8))
 version_launcher.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
-settings_layout.setSpacing(3)
+settings_layout.setSpacing(5)
 
-settings_layout.addLayout(settings_header_layout)
 settings_layout.addLayout(check_game_upd_on_start)
 settings_layout.addLayout(check_launcher_upd_on_start)
 settings_layout.addLayout(minimize_on_start_game)

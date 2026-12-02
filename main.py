@@ -26,6 +26,7 @@ from PySide6.QtCore import (
     )
 from PySide6.QtGui import QColor, QPalette, QFont
 import subprocess
+import os
 
 app = QApplication()
 
@@ -170,22 +171,34 @@ def on_settings_opened():
     languages.blockSignals(False)
 
     on_language_changed(current_language)
-def test():
-    dialog = QDialog(window)
-    dialog.setWindowTitle("тест")
-    dialog.setFixedSize(300, 70)
 
-    layout = QVBoxLayout(dialog)
-    label = QLabel("тест 2")
-    progress = QProgressBar()
+def restart_app():
+    global is_changed_language
 
-    progress.setRange(0, 100)
-    progress.setValue(45)
+    print("[RESTART]: Попытка завершить")
+    print("[RESTART]:", is_changed_language)
+    if is_changed_language:
+        is_changed_language = False
+        # Копируем текущее окружение и очищаем следы временной папки PyInstaller,
+        # чтобы новый .exe распаковался заново и не упал с ошибкой
+        env = os.environ.copy()
+        env.pop("_MEIPASS2", None)
 
-    layout.addWidget(label)
-    layout.addWidget(progress)
+        if getattr(sys, 'frozen', False):
+            # 1) программа собрана в pyinstaller
+            # sys.executable — это путь к самому .exe файлу
+            cmd = [sys.executable]
+        else:
+            # 2) запуск как голый исходник
+            # sys.executable — путь к python.exe, sys.argv[0] — путь к main.py
+            cmd = [sys.executable, os.path.abspath(sys.argv[0])]
 
-    dialog.show()
+        # Запускаем новый чистый процесс (без старых аргументов)
+        subprocess.Popen(cmd, env=env)
+
+        # Закрываем текущее приложение
+        QApplication.quit()
+        os._exit(0)
 
 version_launcher_value = "0.1.0"
 
@@ -219,6 +232,8 @@ version_selector = QComboBox()
 info = QLabel()
 launch_button = QPushButton(t.ui.main_menu.button.launch)
 languages = QComboBox()
+warning_changed_language = QLabel(t.ui.settings.warning_changed_language)
+is_changed_language = False
 
 install_ui = InstallUI(version_selector, window)
 update_ui = CheckUpdatesUI(version_selector, window)
@@ -248,9 +263,13 @@ settings_header_layout = QHBoxLayout()
 back_button = QPushButton("⮜")
 back_button.setFixedSize(30, 30)
 back_button.setFont(QFont("Arial", 13))
-back_button.clicked.connect(lambda: (pages.setCurrentWidget(main_page),
-                                     upd_data.populate_version_selector(version_selector,
-                                                                        upd_data.get_filtered_sorted_versions())))
+back_button.clicked.connect(lambda: (
+    pages.setCurrentWidget(main_page),
+    upd_data.populate_version_selector(
+        version_selector, upd_data.get_filtered_sorted_versions()),
+    restart_app()        
+    )
+)
 
 settings_header_layout.addWidget(QLabel(t.ui.settings.title))
 settings_header_layout.addStretch()
@@ -258,10 +277,20 @@ settings_header_layout.addWidget(back_button)
 
 # настройки
 
-def on_language_changed(language=None):
+def on_language_changed(
+        language=None,
+        first_start=False,
+        is_user=False
+        ):
+    global is_changed_language
     print("[ON LANGUAGE CHANGED]:", language)
     if language is None:
         language = languages.currentText()
+
+    if not first_start:
+        if is_user:
+            is_changed_language = True
+            warning_changed_language.show()
 
     locales = [
         str(locale).removesuffix(".json")
@@ -286,8 +315,14 @@ languages.currentTextChanged.connect(
     )
 languages.setCurrentText(settings.value("language", "en", type=str))
 
-languages.currentTextChanged.connect(on_language_changed)
-on_language_changed(settings.value("language", "en", type=str))
+languages.currentTextChanged.connect(lambda: on_language_changed(settings.value("language", "en", type=str), is_user=False))
+languages.textActivated.connect(lambda: on_language_changed(settings.value("language", "en", type=str), is_user=True))
+on_language_changed(
+    settings.value("language", "en", type=str),
+    first_start=True)
+
+warning_changed_language.setStyleSheet("color: yellow;")
+warning_changed_language.hide()
 
 check_game_upd_on_start = QHBoxLayout()
 settings_lib.add_setting(layout=check_game_upd_on_start,
@@ -360,6 +395,7 @@ settings_layout.setSpacing(3)
 
 settings_layout.addLayout(settings_header_layout)
 settings_layout.addLayout(selected_language)
+settings_layout.addWidget(warning_changed_language)
 settings_layout.addLayout(check_game_upd_on_start)
 settings_layout.addLayout(check_launcher_upd_on_start)
 settings_layout.addLayout(minimize_on_start_game)

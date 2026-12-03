@@ -681,7 +681,7 @@ def launch_version():
     game = Path(settings.value("game_path", "")) / "versions" / version / f"last_light_leaving{sys_def.get_game_extension()}"
 
     if not game.exists():
-        QMessageBox.critical(window, t.common.error, f"Файл не найден: {game}")
+        QMessageBox.critical(window, t.common.error, t.dialog.error.launch.file_not_found)
         return
 
     if os.name == "posix":
@@ -689,8 +689,8 @@ def launch_version():
             mode = game.stat().st_mode
             if not (mode & stat.S_IXUSR):
                 game.chmod(mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
-        except OSError as e:
-            QMessageBox.critical(window, t.common.error, f"Не удалось выставить права: {e}")
+        except OSError:
+            QMessageBox.critical(window, t.common.error, t.dialog.error.launch.chmod)
             return
 
     process = QProcess(window)
@@ -700,7 +700,7 @@ def launch_version():
             window.showNormal()
 
     def on_error(_err):
-        QMessageBox.critical(window, t.common.error, f"Не удалось запустить игру: {process.errorString()}")
+        QMessageBox.critical(window, t.common.error, t.dialog.error.launch.game_startup_failed)
 
     process.finished.connect(on_finished)
     process.errorOccurred.connect(on_error)
@@ -711,7 +711,7 @@ def launch_version():
         process.start(str(game))
 
     if not process.waitForStarted(3000):
-        QMessageBox.critical(window, t.common.error, f"Не удалось запустить игру: {process.errorString()}")
+        QMessageBox.critical(window, t.common.error, t.dialog.error.launch.game_startup_failed)
         return
 
     if settings.value("minimize_on_start_game", True, type=bool):

@@ -51,7 +51,10 @@
                 "missing_game_path": "Unable to delete this version. Enter the game folder path."
             },
             "launch": {
-                "version_not_installed": "Version is not installed."
+                "version_not_installed": "Version is not installed.",
+                "file_not_found": "The game's startup file could not be found.",
+                "chmod": "Could not make the file runnable.",
+                "game_startup_failed": "The game could not be started."
             },
             "install": {
                 "os_not_supported": "Unfortunately, this operating system is not supported by this version.",

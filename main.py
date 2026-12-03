@@ -29,6 +29,7 @@ from PySide6.QtCore import (
 from PySide6.QtGui import QColor, QPalette, QFont, QIcon
 import subprocess
 import os
+import stat
 
 def resource_path(relative: str) -> str:
     if getattr(sys, 'frozen', False):
@@ -583,10 +584,7 @@ def check_updates_main():
 
     if not check_updates.check():
         return
-
-    if not check_updates.check(version, version_selector):
-        return
-
+    
     thread = QThread()
     updater = check_updates.Updater()
 
@@ -676,29 +674,48 @@ def on_version_changed():
 def launch_version():
     version = version_selector.currentText()
 
-    if vslib.read_versions().get(version, {}).get("is_installed", False):
-        game = Path(settings.value("game_path", "")) / \
-            "versions" / version_selector.currentText() / \
-                f"last_light_leaving{sys_def.get_game_extension()}"
+    if not vslib.read_versions().get(version, {}).get("is_installed", False):
+        QMessageBox.critical(window, t.common.error, t.dialog.error.launch.version_not_installed)
+        return
 
-        process = QProcess(window)
+    game = Path(settings.value("game_path", "")) / "versions" / version / f"last_light_leaving{sys_def.get_game_extension()}"
 
-        process.finished.connect(
-            lambda: (
-                window.showNormal() if settings.value("minimize_on_start_game", True, type=bool) else None,
-                )
-        )
+    if not game.exists():
+        QMessageBox.critical(window, t.common.error, f"Файл не найден: {game}")
+        return
 
+    if os.name == "posix":
+        try:
+            mode = game.stat().st_mode
+            if not (mode & stat.S_IXUSR):
+                game.chmod(mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+        except OSError as e:
+            QMessageBox.critical(window, t.common.error, f"Не удалось выставить права: {e}")
+            return
+
+    process = QProcess(window)
+
+    def on_finished():
+        if settings.value("minimize_on_start_game", True, type=bool):
+            window.showNormal()
+
+    def on_error(_err):
+        QMessageBox.critical(window, t.common.error, f"Не удалось запустить игру: {process.errorString()}")
+
+    process.finished.connect(on_finished)
+    process.errorOccurred.connect(on_error)
+
+    if os.name == "posix" and game.suffix.lower() == ".exe":
+        process.start("wine", [str(game)])
+    else:
         process.start(str(game))
 
-        if settings.value("minimize_on_start_game", True, type=bool): window.showMinimized()
+    if not process.waitForStarted(3000):
+        QMessageBox.critical(window, t.common.error, f"Не удалось запустить игру: {process.errorString()}")
+        return
 
-    else:
-        QMessageBox.critical(
-            window,
-            t.common.error,
-            t.dialog.error.launch.version_not_installed
-        )
+    if settings.value("minimize_on_start_game", True, type=bool):
+        window.showMinimized()
 
 button_state = "install"
 cancel_event = Event()

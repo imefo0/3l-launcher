@@ -426,11 +426,11 @@ delete_temp_button.clicked.connect(install.on_clear_temp_folder)
 # delete_templates.addWidget(delete_temp_button)
 
 def on_reset_settings():
-    if question("Сброс настроек", "Вы уверены что хотите сбросить настройки? Приложение перезапустится"):
+    if question(t.dialog.warning.reset_settings, t.dialog.warning.reset_settings_confirm, is_warning=True):
         settings_lib.reset_settings()
 
 reset_settings = QPushButton()
-reset_settings.setText("Сбросить настройки")
+reset_settings.setText(t.ui.settings.button.reset_settings)
 reset_settings.clicked.connect(on_reset_settings)
 
 update_launcher = QPushButton(t.ui.settings.button.check_launcher_updates)

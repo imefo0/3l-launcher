@@ -74,7 +74,9 @@
         "warning": {
             "double_check": "Confirmation required",
             "all_files_will_be_deleted": "All files of version {version} will be permanently deleted from the disk.\nContinue?",
-            "delete_version": "Delete version {version}?"
+            "delete_version": "Delete version {version}?",
+            "reset_settings": "Reset settings",
+            "reset_settings_confirm": "Are you sure you want to reset settings? The application will restart."
         },
         "help": {
             "first_select_version": "First, select version",
@@ -97,7 +99,8 @@
 
             "button": {
                 "check_launcher_updates": "Check launcher updates",
-                "clear_templates": "Clear temporary files"
+                "clear_templates": "Clear temporary files",
+                "reset_settings": "Reset settings"
             },
 
             "game_path": "The game folder path:",

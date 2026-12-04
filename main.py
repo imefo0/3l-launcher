@@ -358,7 +358,9 @@ scroll.resizeEvent = lambda e: (
 container = QWidget()
 container.setLayout(settings_layout)
 
-container.setContentsMargins(0, 0, 2, 0)
+container.setContentsMargins(0, 0, scroll.width() - scroll.viewport().width(), 0)
+print("scroll.verticalScrollBar().sizeHint().width():", scroll.verticalScrollBar().sizeHint().width())
+print("scroll.width() - scroll.viewport().width():", scroll.width() - scroll.viewport().width())
 
 scroll.setWidget(container)
 

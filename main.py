@@ -475,6 +475,20 @@ settings_layout.addWidget(delete_temp_button)
 settings_layout.addStretch()
 settings_layout.addWidget(update_launcher)
 settings_layout.addWidget(version_launcher)
+if settings.value("word_wrap", False, type=bool):
+    for i in range(settings_layout.count()):
+        item = settings_layout.itemAt(i)
+        hbox = item.layout()
+
+        if not isinstance(hbox, QHBoxLayout):
+            continue
+
+        for j in range(hbox.count()):
+            child_item = hbox.itemAt(j)
+            widget = child_item.widget()
+
+            if isinstance(widget, QLabel):
+                widget.setWordWrap(True)
 
 # ========== описание ==========
 

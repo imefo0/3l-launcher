@@ -15,7 +15,8 @@ from PySide6.QtWidgets import (
     QFileDialog,
     QDialog, QProgressBar,
     QScrollArea,
-    QSizePolicy
+    QSizePolicy,
+    QStyle
     )
 from PySide6.QtCore import (
     Qt,
@@ -358,9 +359,21 @@ scroll.resizeEvent = lambda e: (
 container = QWidget()
 container.setLayout(settings_layout)
 
-container.setContentsMargins(0, 0, scroll.width() - scroll.viewport().width(), 0)
-print("scroll.verticalScrollBar().sizeHint().width():", scroll.verticalScrollBar().sizeHint().width())
-print("scroll.width() - scroll.viewport().width():", scroll.width() - scroll.viewport().width())
+print("[SCROLL]: pixelMetric(QStyle.PM_ScrollBarExtent):", scroll.style().pixelMetric(QStyle.PM_ScrollBarExtent), "\n")
+
+container.setContentsMargins(0, 0, scroll.style().pixelMetric(QStyle.PM_ScrollBarExtent), 0)
+# print("scroll.verticalScrollBar().sizeHint().width():", scroll.verticalScrollBar().sizeHint().width())
+# print("scroll.width() - scroll.viewport().width():", scroll.width() - scroll.viewport().width())
+# print("scroll.width():", scroll.width())
+# print("scroll.viewport().width():", scroll.viewport().width())
+# print("scroll.verticalScrollBar().width():", scroll.verticalScrollBar().width())
+# QTimer.singleShot(5000, lambda: (
+#     print("===== AFTER 5000 MS (QTimer, 5000) ====="),
+#     print("scroll.verticalScrollBar().sizeHint().width():", scroll.verticalScrollBar().sizeHint().width()),
+#     print("scroll.width() - scroll.viewport().width():", scroll.width() - scroll.viewport().width()),
+#     print("scroll.width():", scroll.width()),
+#     print("scroll.viewport().width():", scroll.viewport().width()),
+#     print("scroll.verticalScrollBar().width():", scroll.verticalScrollBar().width())))
 
 scroll.setWidget(container)
 

@@ -15,7 +15,8 @@ from PySide6.QtWidgets import (
     QFileDialog,
     QDialog, QProgressBar,
     QScrollArea,
-    QSizePolicy
+    QSizePolicy,
+    QStyle
     )
 from PySide6.QtCore import (
     Qt,
@@ -29,6 +30,7 @@ from PySide6.QtCore import (
 from PySide6.QtGui import QColor, QPalette, QFont, QIcon
 import subprocess
 import os
+import stat
 
 def resource_path(relative: str) -> str:
     if getattr(sys, 'frozen', False):
@@ -210,7 +212,7 @@ def restart_app():
         QApplication.quit()
         os._exit(0)
 
-version_launcher_value = "0.2.0"
+version_launcher_value = "0.2.1"
 
 thread = None
 installer = None
@@ -357,7 +359,21 @@ scroll.resizeEvent = lambda e: (
 container = QWidget()
 container.setLayout(settings_layout)
 
-container.setContentsMargins(0, 0, 2, 0)
+print("[SCROLL]: pixelMetric(QStyle.PM_ScrollBarExtent):", scroll.style().pixelMetric(QStyle.PM_ScrollBarExtent), "\n")
+
+container.setContentsMargins(0, 0, scroll.style().pixelMetric(QStyle.PM_ScrollBarExtent), 0)
+# print("scroll.verticalScrollBar().sizeHint().width():", scroll.verticalScrollBar().sizeHint().width())
+# print("scroll.width() - scroll.viewport().width():", scroll.width() - scroll.viewport().width())
+# print("scroll.width():", scroll.width())
+# print("scroll.viewport().width():", scroll.viewport().width())
+# print("scroll.verticalScrollBar().width():", scroll.verticalScrollBar().width())
+# QTimer.singleShot(5000, lambda: (
+#     print("===== AFTER 5000 MS (QTimer, 5000) ====="),
+#     print("scroll.verticalScrollBar().sizeHint().width():", scroll.verticalScrollBar().sizeHint().width()),
+#     print("scroll.width() - scroll.viewport().width():", scroll.width() - scroll.viewport().width()),
+#     print("scroll.width():", scroll.width()),
+#     print("scroll.viewport().width():", scroll.viewport().width()),
+#     print("scroll.verticalScrollBar().width():", scroll.verticalScrollBar().width())))
 
 scroll.setWidget(container)
 
@@ -459,6 +475,20 @@ settings_layout.addWidget(delete_temp_button)
 settings_layout.addStretch()
 settings_layout.addWidget(update_launcher)
 settings_layout.addWidget(version_launcher)
+if settings.value("word_wrap", False, type=bool):
+    for i in range(settings_layout.count()):
+        item = settings_layout.itemAt(i)
+        hbox = item.layout()
+
+        if not isinstance(hbox, QHBoxLayout):
+            continue
+
+        for j in range(hbox.count()):
+            child_item = hbox.itemAt(j)
+            widget = child_item.widget()
+
+            if isinstance(widget, QLabel):
+                widget.setWordWrap(True)
 
 # ========== описание ==========
 
@@ -583,10 +613,7 @@ def check_updates_main():
 
     if not check_updates.check():
         return
-
-    if not check_updates.check(version, version_selector):
-        return
-
+    
     thread = QThread()
     updater = check_updates.Updater()
 
@@ -676,29 +703,48 @@ def on_version_changed():
 def launch_version():
     version = version_selector.currentText()
 
-    if vslib.read_versions().get(version, {}).get("is_installed", False):
-        game = Path(settings.value("game_path", "")) / \
-            "versions" / version_selector.currentText() / \
-                f"last_light_leaving{sys_def.get_game_extension()}"
+    if not vslib.read_versions().get(version, {}).get("is_installed", False):
+        QMessageBox.critical(window, t.common.error, t.dialog.error.launch.version_not_installed)
+        return
 
-        process = QProcess(window)
+    game = Path(settings.value("game_path", "")) / "versions" / version / f"last_light_leaving{sys_def.get_game_extension()}"
 
-        process.finished.connect(
-            lambda: (
-                window.showNormal() if settings.value("minimize_on_start_game", True, type=bool) else None,
-                )
-        )
+    if not game.exists():
+        QMessageBox.critical(window, t.common.error, t.dialog.error.launch.file_not_found)
+        return
 
+    if os.name == "posix":
+        try:
+            mode = game.stat().st_mode
+            if not (mode & stat.S_IXUSR):
+                game.chmod(mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+        except OSError:
+            QMessageBox.critical(window, t.common.error, t.dialog.error.launch.chmod)
+            return
+
+    process = QProcess(window)
+
+    def on_finished():
+        if settings.value("minimize_on_start_game", True, type=bool):
+            window.showNormal()
+
+    def on_error(_err):
+        QMessageBox.critical(window, t.common.error, t.dialog.error.launch.game_startup_failed)
+
+    process.finished.connect(on_finished)
+    process.errorOccurred.connect(on_error)
+
+    if os.name == "posix" and game.suffix.lower() == ".exe":
+        process.start("wine", [str(game)])
+    else:
         process.start(str(game))
 
-        if settings.value("minimize_on_start_game", True, type=bool): window.showMinimized()
+    if not process.waitForStarted(3000):
+        QMessageBox.critical(window, t.common.error, t.dialog.error.launch.game_startup_failed)
+        return
 
-    else:
-        QMessageBox.critical(
-            window,
-            t.common.error,
-            t.dialog.error.launch.version_not_installed
-        )
+    if settings.value("minimize_on_start_game", True, type=bool):
+        window.showMinimized()
 
 button_state = "install"
 cancel_event = Event()

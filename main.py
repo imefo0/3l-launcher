@@ -70,8 +70,9 @@ class BaseUI(QObject):
 
     @Slot()
     def clear_info(self):
-        QTimer.singleShot(3000, lambda: info.setText(""))
         logger.info("BaseUI: очистка информации")
+
+        info_timer.start(3000) 
 
     @Slot()
     def on_success(self):
@@ -79,6 +80,7 @@ class BaseUI(QObject):
 
     @Slot(str)
     def on_info(self, message):
+        info_timer.stop() 
         info.setText(message)
 
     @Slot(bool)
@@ -135,6 +137,8 @@ def set_button_state(state):
     install_delete_button.setText(texts[state])
 
 def main_action():
+    info_timer.stop()
+
     if button_state == "install":
         install_version()
 
@@ -244,6 +248,11 @@ window.setCentralWidget(pages)
 t = Translator(settings)
 version_selector = QComboBox()
 info = QLabel()
+info_timer = QTimer()
+info_timer.setSingleShot(True)
+def clear_info_text():
+    info.setText("")
+info_timer.timeout.connect(clear_info_text)
 launch_button = QPushButton(t.ui.main_menu.button.launch)
 languages = QComboBox()
 warning_changed_language = QLabel(t.ui.settings.warning_changed_language)
@@ -547,13 +556,15 @@ info.setAlignment(
 
 def cancel_install():
     cancel_event.set()
-    info.setText(t.info.install.cancellation)
+    info_timer.stop()
+
+    install_ui.on_info(t.info.install.cancellation)
     install_ui.on_waiting(False)
     install_delete_button.setEnabled(False)
     install_ui.reset_progress_bar()
     set_button_state("install")
     install_delete_button.setEnabled(True)
-    info.setText(t.info.install.cancelled)
+    install_ui.on_info(t.info.install.cancelled)
 
 def delete_version():
     logger.debug("удаляем версию")
@@ -586,7 +597,7 @@ def delete_version():
 
         thread.started.connect(deleter.run)
 
-        deleter.info.connect(info.setText)
+        deleter.info.connect(delete_ui.on_info)
         deleter.is_waiting.connect(delete_ui.on_waiting)
 
         deleter.success.connect(delete_ui.on_success)
@@ -623,7 +634,7 @@ def check_updates_main():
 
     thread.started.connect(updater.run)
 
-    updater.info.connect(info.setText)
+    updater.info.connect(update_ui.on_info)
     updater.is_waiting.connect(install_ui.on_waiting)
 
     updater.success.connect(install_ui.on_success)
@@ -662,7 +673,7 @@ def install_version():
     thread.started.connect(installer.run)
 
     installer.progress.connect(progress_bar.setValue)
-    installer.info.connect(info.setText)
+    installer.info.connect(install_ui.on_info)
     installer.is_waiting.connect(install_ui.on_waiting)
 
     installer.success.connect(install_ui.on_success)

@@ -9,6 +9,7 @@ import shutil
 import system_definition as sys_def
 import github_api as gh_api
 from translator import Translator
+from logger import logger
 
 url = "https://api.github.com/repos/imefo0/3l-launcher-test/releases"
 
@@ -21,7 +22,20 @@ build_name = "last_light_leaving"
 
 local_path = Path(settings.value("game_path", "")) / "versions"
 
+def format_versions(versions: dict) -> str:
+    lines = []
+    for version, info in versions.items():
+        status = "установлен" if info.get("is_installed", False) else "не установлен"
+        kind = "пререлиз" if info.get("prerelease", False) else "релиз"
+        date = info.get("user_published_at", "??.??.???? ??:??")
+        body = info.get("body", "нет описания")
+
+        lines.append(f'- {version} | {status}, {kind} | {date} | "{body}"')
+        
+    return "\n".join(lines)
+
 def check() -> bool:
+    logger.debug("check_updates: проверка")
     if settings.value("game_path", "") == "":
         QMessageBox.critical(
             window,
@@ -43,20 +57,20 @@ def update_versions(info_callback=None, is_waiting=None):
     if info_callback: info_callback.emit(t.info.common.writing_to_registry)
     vslib.write_versions(versions)
 
-    print(versions)
+    logger.info("local versions:\n" + format_versions(versions))
     if info_callback: info_callback.emit(t.info.check_updates.updated)
-    print("[CHECK UPD]: список версий обновлен")
+    logger.info("check updates: список версий обновлен")
 
     if is_waiting is not None: is_waiting.emit(False)
 
 def get_remote_versions(info_callback=None) -> dict[str, dict[str, str | bool]]:
     if info_callback: info_callback.emit(t.info.check_updates.getting_remote_versions)
-    print("[CHECK UPD]: получение списка remote версий")
+    logger.debug("check updates: получение списка remote версий")
 
     response = gh_api.github_get(url, params={"per_page": 100})
     response.raise_for_status()
     releases = response.json()
-    print(f"[CHECK UPD]: всего релизов: {len(releases)}")
+    logger.debug(f"check updates: всего релизов: {len(releases)}")
 
     versions = { }
 
@@ -74,14 +88,14 @@ def get_remote_versions(info_callback=None) -> dict[str, dict[str, str | bool]]:
             "user_prerelease": "prerelease" if is_prerelease else "release"
         }
 
-    print("версии:", versions)
+    logger.info("remote versions:\n" + format_versions(versions))
     return versions
 
 def get_local_versions(info_callback=None) -> dict[str, bool]:
     result = {} # TODO: сделать формат вывода
 
     if info_callback: info_callback.emit(t.info.check_updates.getting_os_data)
-    print("[CHECK UPD]: проверка ОС")
+    logger.debug("check updates: проверка ОС")
     format_start_game = {
         "windows": ".exe",
         "macos": "", # HACK: тут спорный момент
@@ -94,20 +108,20 @@ def get_local_versions(info_callback=None) -> dict[str, bool]:
         return result
 
     if info_callback: info_callback.emit(t.info.check_updates.getting_local_versions)
-    print("[CHECK UPD]: получаем локальный список версий")
+    logger.debug("check updates: получаем локальный список версий")
 
     versions_names = [version.name for version in local_path.iterdir() if version.is_dir()]
 
     if info_callback: info_callback.emit(t.info.install.checking_executable)
-    print("[CHECK UPD]: проверяем на исполняемый файл")
+    logger.debug("check updates: проверяем на исполняемый файл")
     for version_name in versions_names:
         start_game_file = local_path / version_name / f"{build_name}{format_start_game.get(os_name, "")}"
         if start_game_file.exists() and start_game_file.is_file():
             result[version_name] = True
-            print("[CHECK UPD]: get_local_versions:", "версия ЕСТЬ")
+            logger.info("check updates: есть исполняемый файл")
         else:
             result[version_name] = False
-            print("[CHECK UPD]: get_local_versions:", "версии НЕТ")
+            logger.warning("check updates: нет исполняемого файла")
             # shutil.rmtree(local_path / version_name)
 
     return result
@@ -116,7 +130,7 @@ def synchronize_versions(info_callback=None) -> dict[str, dict[str, str | bool]]
     remote_versions = get_remote_versions(info_callback)
     local_versions = get_local_versions(info_callback)
 
-    print("[CHECK UPD]: синхронизация remote и local")
+    logger.debug("check updates: синхронизация remote и local")
     if info_callback: info_callback.emit(t.info.install.syncing_versions)
 
     for version in remote_versions:
@@ -143,7 +157,6 @@ class Updater(QObject):
     @Slot()
     def run(self):
         try:
-            print("[DEBUG]: CHECK_UPDATES: setting(game_path) =", settings.value("game_path", "NO", type=str))
             update_versions(self.info, self.is_waiting)
             self.success.emit()
         except Exception as e:

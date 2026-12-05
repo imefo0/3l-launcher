@@ -50,6 +50,9 @@ import update_data as upd_data
 import settings_lib
 import system_definition as sys_def
 from translator import Translator
+from logger import logger
+
+# IDCB = Install, Delete, Cancel, Button
 
 class BaseUI(QObject):
     def __init__(self, version_selector, window):
@@ -67,8 +70,8 @@ class BaseUI(QObject):
 
     @Slot()
     def clear_info(self):
-        print("[BASEUI]: clear_info выполняется")
         QTimer.singleShot(3000, lambda: info.setText(""))
+        logger.info("BaseUI: очистка информации")
 
     @Slot()
     def on_success(self):
@@ -118,7 +121,7 @@ class DeleteUI(BaseUI):
 def set_button_state(state):
     global button_state
 
-    print("[SET BUTTON STATE]: button_state:", button_state, "new:", state)
+    logger.debug("idcb: смена %s на %s", button_state, state)
 
     button_state = state
 
@@ -163,8 +166,7 @@ def question(title="", text="", *, default_no=False, is_warning=False):
     return msg_box.exec() == QMessageBox.StandardButton.Yes
 
 def on_settings_opened():
-    print("[ON SETTINGS OPENED]")
-    print("[CURRENT LANGUAGE]:", settings.value("language"))
+    logger.debug("зашел в настройки")
 
     current_language = settings.value("language", "en", type=str)
 
@@ -187,9 +189,8 @@ def on_settings_opened():
 def restart_app():
     global is_changed_language
 
-    print("[RESTART]: Попытка завершить")
-    print("[RESTART]:", is_changed_language)
     if is_changed_language:
+        logger.info("перезапускаем приложение")
         is_changed_language = False
         # Копируем текущее окружение и очищаем следы временной папки PyInstaller,
         # чтобы новый .exe распаковался заново и не упал с ошибкой
@@ -300,7 +301,7 @@ def on_language_changed(
         is_user=False
         ):
     global is_changed_language
-    print("[ON LANGUAGE CHANGED]:", language)
+    logger.debug("смена языка на %s", language)
     if language is None:
         language = languages.currentText()
 
@@ -359,21 +360,21 @@ scroll.resizeEvent = lambda e: (
 container = QWidget()
 container.setLayout(settings_layout)
 
-print("[SCROLL]: pixelMetric(QStyle.PM_ScrollBarExtent):", scroll.style().pixelMetric(QStyle.PM_ScrollBarExtent), "\n")
+logger.debug("ширина скролл-бара %s", scroll.style().pixelMetric(QStyle.PM_ScrollBarExtent))
 
 container.setContentsMargins(0, 0, scroll.style().pixelMetric(QStyle.PM_ScrollBarExtent), 0)
-# print("scroll.verticalScrollBar().sizeHint().width():", scroll.verticalScrollBar().sizeHint().width())
-# print("scroll.width() - scroll.viewport().width():", scroll.width() - scroll.viewport().width())
-# print("scroll.width():", scroll.width())
-# print("scroll.viewport().width():", scroll.viewport().width())
-# print("scroll.verticalScrollBar().width():", scroll.verticalScrollBar().width())
+# logger.debug("scroll.verticalScrollBar().sizeHint().width():", scroll.verticalScrollBar().sizeHint().width())
+# logger.debug("scroll.width() - scroll.viewport().width():", scroll.width() - scroll.viewport().width())
+# logger.debug("scroll.width():", scroll.width())
+# logger.debug("scroll.viewport().width():", scroll.viewport().width())
+# logger.debug("scroll.verticalScrollBar().width():", scroll.verticalScrollBar().width())
 # QTimer.singleShot(5000, lambda: (
-#     print("===== AFTER 5000 MS (QTimer, 5000) ====="),
-#     print("scroll.verticalScrollBar().sizeHint().width():", scroll.verticalScrollBar().sizeHint().width()),
-#     print("scroll.width() - scroll.viewport().width():", scroll.width() - scroll.viewport().width()),
-#     print("scroll.width():", scroll.width()),
-#     print("scroll.viewport().width():", scroll.viewport().width()),
-#     print("scroll.verticalScrollBar().width():", scroll.verticalScrollBar().width())))
+#     logger.debug("===== AFTER 5000 MS (QTimer, 5000) ====="),
+#     logger.debug("scroll.verticalScrollBar().sizeHint().width():", scroll.verticalScrollBar().sizeHint().width()),
+#     logger.debug("scroll.width() - scroll.viewport().width():", scroll.width() - scroll.viewport().width()),
+#     logger.debug("scroll.width():", scroll.width()),
+#     logger.debug("scroll.viewport().width():", scroll.viewport().width()),
+#     logger.debug("scroll.verticalScrollBar().width():", scroll.verticalScrollBar().width())))
 
 scroll.setWidget(container)
 
@@ -499,11 +500,11 @@ desc_versions.setAlignment(
     Qt.AlignmentFlag.AlignTop
 )
 
-print("read_versions:", vslib.read_versions())
+logger.debug("версии: %s", " ".join([f"| {x} |" for x in vslib.read_versions()]))
 description = QLabel()
 def set_desc_version(description: QLabel):
     current_text_version_selector = version_selector.currentText()
-    print("set_desc_version получил", current_text_version_selector)
+    logger.debug("ставим описание для версии %s", current_text_version_selector)
     if current_text_version_selector == "":
         description.setText(t.ui.main_menu.description.select_version)
     else:
@@ -555,7 +556,7 @@ def cancel_install():
     info.setText(t.info.install.cancelled)
 
 def delete_version():
-    print("[DELETE VERSION]")
+    logger.debug("удаляем версию")
 
     version = version_selector.currentText()
 
@@ -567,7 +568,7 @@ def delete_version():
             is_warning=True,
             default_no=True)
             ):
-        print("[DELETE VERSION]: удаление")
+        logger.debug("удаление версии с согласием")
         global thread, deleter
 
         if not delete.check(version, version_selector):
@@ -604,12 +605,11 @@ def delete_version():
 
         thread.start()
     else:
-        print("[DELETE VERSION]: отказ")
+        logger.warning("пользователь отказался от удаления")
         delete_ui.on_refusal()
 
 def check_updates_main():
     global thread, updater
-    print("[DEBUG]: settings(game_path) =", settings.value("game_path", "NO", type=str))
 
     if not check_updates.check():
         return
@@ -682,7 +682,7 @@ def install_version():
     thread.start()
 
 def on_version_changed():
-    print("[ON VERSION CHANGED]:", version_selector.currentText())
+    logger.debug("меняем версию на %s", version_selector.currentText())
     installed_versions = vslib.read_versions()
 
     if version_selector.currentText() != "":
@@ -764,7 +764,6 @@ version_selector.currentTextChanged.connect(on_version_changed)
 version_selector.setPlaceholderText(t.ui.main_menu.version_selector.select)
 version_selector.setCurrentIndex(-1)
 for version, is_installed in versions.items():
-    # print(number)
     version_selector.addItem(version)
     if is_installed: version_selector.setItemData(
         version_selector.count() - 1,
@@ -783,7 +782,7 @@ bottom_layout.addWidget(info, 4, 0, 1, 2)
 
 # ========== сборка ==========
 
-print("[MAIN]: запуск")
+logger.info("main: запуск")
 
 main_layout.addLayout(main_menu_header_layout)
 

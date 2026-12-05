@@ -11,6 +11,7 @@ import hash_checker
 import github_api as gh_api
 import os
 from translator import Translator
+from logger import logger
 
 settings = QSettings("3L", "3L Launcher")
 window = QMainWindow()
@@ -21,13 +22,15 @@ url = "https://api.github.com/repos/imefo0/3l-launcher-test/releases"
 
 build_name = "last_light_leaving"
 
+log_step = 20
+
 def on_clear_temp_folder():
     temp_path = Path(settings.value("game_path", "")) / "templates"
     if os.path.exists(temp_path):
-        print("[CLEAR TEMP FOLDER]: success")
+        logger.debug("временный каталог очищен")
         shutil.rmtree(temp_path)
         return
-    print("[CLEAR TEMP FOLDER]: fail")
+    logger.warning("во временном каталоге ничего нет")
 
 def check(version: str, version_selector: QComboBox) -> bool:
     # TODO: добавить потом чтобы мы могли вручную добавить папку игры
@@ -77,6 +80,7 @@ def install(
             raise InterruptedError(t.info.install.cancelled)
 
     try:
+        logger.info("установка началась")
         if info_callback: info_callback.emit(t.info.common.preparing)
         if progress_callback and is_waiting is not None: is_waiting.emit(True)
 
@@ -134,14 +138,14 @@ def install(
 
         if release is None:
             raise Exception(t.dialog.error.install.release_not_found)
-        print("установка: релиз есть")
+        logger.debug("установка: релиз есть")
 
         if info_callback: info_callback.emit(t.info.install.search_build)
 
         assets = release.get("assets", [])
 
         for asset in assets:
-            print(f"{asset["name"]}: {asset["browser_download_url"]}")
+            logger.info(f"{asset["name"]}: {asset["browser_download_url"]}")
 
         asset = next(
             (a for a in assets if a["name"] == expected_name),
@@ -152,7 +156,7 @@ def install(
 
         if asset is None:
             raise Exception(t.dialog.error.install.build_not_found)
-        print("установка: сборка найдена")
+        logger.debug("установка: сборка найдена")
 
         if info_callback: info_callback.emit(t.info.install.getting_metadata)
         download_url = asset["browser_download_url"]
@@ -173,13 +177,19 @@ def install(
         if info_callback: info_callback.emit(t.info.install.installing_version)
         
         with open(archive_path, "wb") as file:
+            last_step = -1
             for chunk in response.iter_content(chunk_size=chunk_size):
                 check_cancel()
 
                 if chunk:
                     file.write(chunk)
                     downloaded += len(chunk)
-                    print(f"{downloaded / file_size * 100:.0f}%\r", end="")
+                    if file_size > 0:
+                        percent = int(downloaded / file_size * 100)
+                        step = percent // log_step  # Целое число десятков: 0, 1, 2 ... 10
+                        if step > last_step:
+                            last_step = step
+                            logger.debug(f"установка: {step * log_step}%")
                     if progress_callback:
                         progress_callback.emit(int(downloaded / file_size * 100))
 
@@ -191,8 +201,9 @@ def install(
         if info_callback: info_callback.emit(t.info.install.checking_hash)
 
         if not hash_checker.check_hash_2_files((temp_path / expected_name), file_hash):
+            logger.error("sha256 не совпали")
             raise Exception(t.dialog.error.install.hashes_dont_match)
-        else: print("установка: sha256 совпали")
+        else: logger.debug("установка: sha256 совпали")
 
         if progress_callback and is_waiting is not None: is_waiting.emit(False)
         if info_callback: info_callback.emit(t.info.install.extracting_archive)
@@ -221,6 +232,7 @@ def install(
                 target.parent.mkdir(parents=True, exist_ok=True)
 
                 with archive.open(member) as source, open(target, "wb") as destination:
+                    last_step = -1
                     while True:
                         check_cancel()
 
@@ -231,7 +243,12 @@ def install(
 
                         destination.write(chunk)
                         extracted_size += len(chunk)
-
+                        if file_size > 0:
+                            percent = int(extracted_size / total_size * 100)
+                            step = percent // log_step  # Целое число десятков: 0, 1, 2 ... 10
+                            if step > last_step:
+                                last_step = step
+                                logger.debug(f"установка: {step * log_step}%")
                         if progress_callback and total_size > 0:
                             progress_callback.emit(
                                 int(extracted_size / total_size * 100)
@@ -240,9 +257,10 @@ def install(
             executable = temp_path / version / executable_names[os_name]
 
             if not executable.exists():
+                logger.error("нет исполняемого файла игры")
                 raise Exception(t.dialog.error.install.executable_missing)
 
-            print("установка: есть исполняемый файл игры")
+            logger.debug("установка: есть исполняемый файл игры")
 
             if (versions_path / version).exists():
                 raise Exception(t.dialog.error.install.folder_is_exist)
@@ -255,7 +273,7 @@ def install(
             )
             moved = True
 
-            print("установка: архив переместился")
+            logger.debug("установка: архив переместился")
 
         if progress_callback: progress_callback.emit(0)
 
@@ -273,7 +291,7 @@ def install(
 
         if progress_callback and is_waiting is not None: is_waiting.emit(False)
         if info_callback: info_callback.emit(t.info.install.completed)
-        print("установка завершена")
+        logger.info("установка завершена")
 
         # TODO: добавить потом защиту от zip slip
         # TODO: прям потом
@@ -326,7 +344,7 @@ class Installer(QObject):
             )
             self.success.emit()
         except InterruptedError:
-            print("Установка отменена")
+            logger.warning("установка отменена")
         except Exception as e:
             self.error.emit(str(e))
         finally:

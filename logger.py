@@ -2,20 +2,10 @@ import logging
 import sys
 from datetime import datetime
 
-NET = 15
-logging.addLevelName(NET, "NET")
-
-def net(self, message, *args, **kwargs):
-    if self.isEnabledFor(NET):
-        self._log(NET, message, args, **kwargs)
-
-logging.Logger.net = net
-
 class ColorFormatter(logging.Formatter):
     COLORS = {
         "DEBUG": "\033[90m",
-        "NET": "\033[36m",
-        "INFO": "\033[94m",
+        "INFO": "\033[36m",
         "WARNING": "\033[93m",
         "ERROR": "\033[91m",
         "CRITICAL": "\033[97;41m"
@@ -47,8 +37,8 @@ class ColorFormatter(logging.Formatter):
         message = record.getMessage()
 
         result = (
-            f"{color}{label}{self.RESET} "
-            f"{timestamp} {message}"
+            f"{color}{label} "
+            f"{timestamp} {message}{self.RESET}"
         )
 
         if record.exc_info:
@@ -73,7 +63,6 @@ logger.propagate = False
 
 if __name__ == "__main__":
     logger.debug("debug")
-    logger.net("net")
     logger.info("info")
     logger.warning("warning")
     logger.error("error")

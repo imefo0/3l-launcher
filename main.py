@@ -421,57 +421,73 @@ method_dict = {
     "custom folder": "своя папка"
 }
 
+path_layout = QHBoxLayout()
+path_input = QLineEdit()
+open_button = QPushButton(t.ui.settings.select_folder)
+path_text = QLabel(t.ui.settings.game_path)
+path_selector = QComboBox()
+
 def on_changed_method(text):
     method = text_dict[text]
     print("[ON CHANGED METHOD]:", method)
     settings.setValue("selected_path_method", method)
     if method == "custom folder":
-        path_input.show()
-        open_button.show()
-        path_text.show()
+        path_input.setEnabled(True)
+        open_button.setEnabled(True)
+        
+        path_input.setText(settings.value("user_game_path", "", type=str))
         settings.setValue("game_path", path_input.text())
+        settings.setValue("user_game_path", path_input.text())
         print("[GAME PATH]:", settings.value("game_path", "нету"))
+        print("[USER GAME PATH]:", settings.value("user_game_path", "нету"))
         return
         
-    path_input.hide()
-    open_button.hide()
-    path_text.hide()
+    path_input.setEnabled(False)
+    open_button.setEnabled(False)
 
     if method == "in exe":
         settings.setValue("game_path", str(get_app_dir() / "game"))
     elif method == "user data directory":
         settings.setValue("game_path", str(Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppDataLocation))))
+    path_input.setText(settings.value("game_path", "", type=str))
     print("[GAME PATH]:", settings.value("game_path", "нету"))
 
-path_selector = QComboBox()
+def on_text_changed(text):
+    method = text_dict[path_selector.currentText()]
+
+    if method == "custom folder":
+        settings.setValue("game_path", text)
+        settings.setValue("user_game_path", text)
+    elif method == "in exe":
+        settings.setValue("game_path", str(get_app_dir() / "game"))
+    elif method == "user data directory":
+        settings.setValue("game_path", str(Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppDataLocation))))
+
 path_selector.setPlaceholderText("select a method")
 
 for i in ["user data directory", "in exe", "custom folder"]:
     path_selector.addItem(method_dict[i])
-path_selector.setCurrentText(settings.value("selected_path_method"))
+
+path_selector.setCurrentText(method_dict[settings.value("selected_path_method", "", type=str)])
+
 path_selector.currentTextChanged.connect(on_changed_method)
 
-path_text = QLabel(t.ui.settings.game_path)
-path_text.hide()
+print("game_path:", settings.value("game_path", "", type=str))
+print("selected_path_method:", settings.value("selected_path_method", "", type=str))
 
-path_layout = QHBoxLayout()
-path_input = QLineEdit()
 path_input.setText(settings.value("game_path", ""))
-path_input.textChanged.connect(
-    lambda: settings.setValue("game_path", path_input.text())
-)
+path_input.textChanged.connect(on_text_changed)
+
 path_input.setPlaceholderText(t.ui.settings.enter_game_path)
-open_button = QPushButton(t.ui.settings.select_folder)
+
 open_button.clicked.connect(
     lambda: (
-        path_input.setText(
+        on_text_changed(
             QFileDialog.getExistingDirectory(window, t.ui.settings.select_game_folder)
             ),
-        on_changed_method("custom path")
+        on_changed_method(method_dict["custom folder"]),
     )
 )
-path_input.hide()
-open_button.hide()
 path_layout.addWidget(path_input)
 path_layout.addWidget(open_button)
 

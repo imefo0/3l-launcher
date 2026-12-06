@@ -23,7 +23,8 @@ def ensure_defaults() -> None:
         "game_path": "",
         "language": "en",
         "word_wrap": False,
-        "selected_path_method": "in exe"
+        "selected_path_method": "in exe",
+        "user_game_path": ""
     }
     
     changed = False

@@ -45,6 +45,14 @@ def check(version: str, version_selector: QComboBox) -> bool:
         )
         return False
 
+    if not (Path(settings.value("game_path", "")) / "versions" / version).exists():
+        QMessageBox.critical(
+            window,
+            t.common.error,
+            t.dialog.error.delete.not_installed_or_found
+        )
+        return False
+
     return True
 
 def update_registry(version_selector: QComboBox):

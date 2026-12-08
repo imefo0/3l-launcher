@@ -25,7 +25,8 @@ from PySide6.QtCore import (
     QThread,
     QObject,
     Slot,
-    QProcess
+    QProcess,
+    QStandardPaths
     )
 from PySide6.QtGui import QColor, QPalette, QFont, QIcon
 import subprocess
@@ -40,6 +41,7 @@ def resource_path(relative: str) -> str:
     return str(base / relative)
 
 app = QApplication(sys.argv)
+app.setApplicationName("3L_Launcher")
 app.setWindowIcon(QIcon(resource_path("assets/3l_launcher_icon.ico")))
 
 import install
@@ -119,6 +121,14 @@ class DeleteUI(BaseUI):
     def on_refusal(self):
         self.on_info(t.info.delete.decline)
         self.clear_info()
+
+def get_app_dir() -> Path:
+    if getattr(sys, "frozen", False):
+        # Если программа собрана в .exe (PyInstaller, cx_Freeze и др.)
+        return Path(sys.executable).resolve().parent
+    else:
+        # Если запущена как обычный .py скрипт
+        return Path(sys.argv[0]).resolve().parent
 
 def set_button_state(state):
     global button_state
@@ -410,19 +420,82 @@ settings_lib.add_setting(layout=minimize_on_start_game,
                          value="minimize_on_start_game", default_value=True, type=bool,
                          add_stretch=True)
 
-path_text = QLabel(t.ui.settings.game_path)
+text_dict = {
+    "пользовательская папка": "user data directory",
+    "возле исполняемого файла": "in exe",
+    "своя папка": "custom folder"
+}
+method_dict = {
+    "user data directory": "пользовательская папка",
+    "in exe": "возле исполняемого файла",
+    "custom folder": "своя папка"
+}
 
 path_layout = QHBoxLayout()
 path_input = QLineEdit()
-path_input.setText(settings.value("game_path", ""))
-path_input.textChanged.connect(
-    lambda: settings.setValue("game_path", path_input.text())
-)
-path_input.setPlaceholderText(t.ui.settings.enter_game_path)
 open_button = QPushButton(t.ui.settings.select_folder)
+path_text = QLabel(t.ui.settings.game_path)
+path_selector = QComboBox()
+
+def on_changed_method(text):
+    method = text_dict[text]
+    print("[ON CHANGED METHOD]:", method)
+    settings.setValue("selected_path_method", method)
+    if method == "custom folder":
+        path_input.setEnabled(True)
+        open_button.setEnabled(True)
+        
+        path_input.setText(settings.value("user_game_path", "", type=str))
+        settings.setValue("game_path", path_input.text())
+        settings.setValue("user_game_path", path_input.text())
+        print("[GAME PATH]:", settings.value("game_path", "нету"))
+        print("[USER GAME PATH]:", settings.value("user_game_path", "нету"))
+        return
+        
+    path_input.setEnabled(False)
+    open_button.setEnabled(False)
+
+    if method == "in exe":
+        settings.setValue("game_path", str(get_app_dir() / "game"))
+    elif method == "user data directory":
+        settings.setValue("game_path", str(Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppDataLocation))))
+    path_input.setText(settings.value("game_path", "", type=str))
+    print("[GAME PATH]:", settings.value("game_path", "нету"))
+
+def on_text_changed(text):
+    method = text_dict[path_selector.currentText()]
+
+    if method == "custom folder":
+        settings.setValue("game_path", text)
+        settings.setValue("user_game_path", text)
+    elif method == "in exe":
+        settings.setValue("game_path", str(get_app_dir() / "game"))
+    elif method == "user data directory":
+        settings.setValue("game_path", str(Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppDataLocation))))
+
+path_selector.setPlaceholderText("select a method")
+
+for i in ["user data directory", "in exe", "custom folder"]:
+    path_selector.addItem(method_dict[i])
+
+path_selector.setCurrentText(method_dict[settings.value("selected_path_method", "", type=str)])
+
+path_selector.currentTextChanged.connect(on_changed_method)
+
+print("game_path:", settings.value("game_path", "", type=str))
+print("selected_path_method:", settings.value("selected_path_method", "", type=str))
+
+path_input.setText(settings.value("game_path", ""))
+path_input.textChanged.connect(on_text_changed)
+
+path_input.setPlaceholderText(t.ui.settings.enter_game_path)
+
 open_button.clicked.connect(
-    lambda: path_input.setText(
-        QFileDialog.getExistingDirectory(window, t.ui.settings.select_game_folder)
+    lambda: (
+        on_text_changed(
+            QFileDialog.getExistingDirectory(window, t.ui.settings.select_game_folder)
+            ),
+        on_changed_method(method_dict["custom folder"]),
     )
 )
 path_layout.addWidget(path_input)
@@ -476,6 +549,7 @@ settings_layout.addWidget(warning_changed_language)
 settings_layout.addLayout(check_game_upd_on_start)
 settings_layout.addLayout(check_launcher_upd_on_start)
 settings_layout.addLayout(minimize_on_start_game)
+settings_layout.addWidget(path_selector)
 settings_layout.addWidget(path_text)
 settings_layout.addLayout(path_layout)
 settings_layout.addLayout(version_layout)

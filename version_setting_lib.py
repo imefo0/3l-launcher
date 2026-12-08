@@ -10,6 +10,7 @@ import shutil
 from translator import Translator
 import json
 import to_json
+from logger import logger
 
 settings = QSettings("3L", "3L Launcher")
 window = QMainWindow()
@@ -32,7 +33,7 @@ def get_versions_path():
     return toml_path
 
 def _question(title="", text="", *, default_no=False, is_warning=False):
-    print("[VSLIB]: спрашиваем")
+    logger.info("вопрос у vslib: %s", text)
     msg_box = QMessageBox(window)
     msg_box.setWindowTitle(title)
     msg_box.setText(text)

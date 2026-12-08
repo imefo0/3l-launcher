@@ -7,6 +7,7 @@ from PySide6.QtWidgets import (
 from PySide6.QtCore import QSettings
 from typing import Any
 import os, sys, subprocess
+from logger import logger
 
 settings = QSettings("3L", "3L Launcher")
 
@@ -29,9 +30,9 @@ defaults = {
 }
 
 def restart_app(flag: bool):
-
-    print("[RESTART]: Попытка завершить")
-    print("[RESTART]:", flag)
+    if not flag: logger.debug("лаунчер не перезагружается: %s", flag)
+    else: logger.info("лаунчер перезагружается: %s", flag)
+    
     if flag:
         # Копируем текущее окружение и очищаем следы временной папки PyInstaller,
         # чтобы новый .exe распаковался заново и не упал с ошибкой
@@ -55,7 +56,7 @@ def restart_app(flag: bool):
         os._exit(0)
 
 def reset_settings() -> None:
-    print("[RESET SETTINGS]")
+    logger.info("сброс настроек")
     for key, default in defaults.items():
         settings.setValue(key, default)
     settings.sync()

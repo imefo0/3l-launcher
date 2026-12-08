@@ -442,7 +442,7 @@ path_selector = QComboBox()
 
 def on_changed_method(text):
     method = text_dict[text]
-    print("[ON CHANGED METHOD]:", method)
+    logger.debug("смена метода на %s", method)
     settings.setValue("selected_path_method", method)
     if method == "custom folder":
         path_input.setEnabled(True)
@@ -451,8 +451,8 @@ def on_changed_method(text):
         path_input.setText(settings.value("user_game_path", "", type=str))
         settings.setValue("game_path", path_input.text())
         settings.setValue("user_game_path", path_input.text())
-        print("[GAME PATH]:", settings.value("game_path", "нету"))
-        print("[USER GAME PATH]:", settings.value("user_game_path", "нету"))
+        logger.debug("game_path: %s", settings.value("game_path", "нету"))
+        logger.debug("user_game_path: %s:", settings.value("user_game_path", "нету"))
         return
         
     path_input.setEnabled(False)
@@ -463,7 +463,7 @@ def on_changed_method(text):
     elif method == "user data directory":
         settings.setValue("game_path", str(Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppDataLocation))))
     path_input.setText(settings.value("game_path", "", type=str))
-    print("[GAME PATH]:", settings.value("game_path", "нету"))
+    logger.debug("game_path: %s", settings.value("game_path", "нету"))
 
 def on_text_changed(text):
     method = text_dict[path_selector.currentText()]
@@ -485,8 +485,8 @@ path_selector.setCurrentText(method_dict[settings.value("selected_path_method", 
 
 path_selector.currentTextChanged.connect(on_changed_method)
 
-print("game_path:", settings.value("game_path", "", type=str))
-print("selected_path_method:", settings.value("selected_path_method", "", type=str))
+logger.debug("game_path: %s", settings.value("game_path", "", type=str))
+logger.debug("selected_path_method: %s", settings.value("selected_path_method", "", type=str))
 
 path_input.setText(settings.value("game_path", ""))
 path_input.textChanged.connect(on_text_changed)
@@ -595,7 +595,7 @@ desc_versions.setAlignment(
     Qt.AlignmentFlag.AlignTop
 )
 
-logger.debug("версии: %s", " ".join([f"| {x} |" for x in vslib.read_versions()]))
+logger.debug("версии: %s", " ".join(f"| {v} |" for v in (vslib.read_versions() or [])))
 description = QLabel()
 def set_desc_version(description: QLabel):
     current_text_version_selector = version_selector.currentText()

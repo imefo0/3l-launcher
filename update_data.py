@@ -43,12 +43,12 @@ def get_filtered_sorted_versions() -> dict[str, bool]:
     )
 
     # TODO: ПОСЛЕ 1.0.0
-    # print("version_list:", version_list)
-    # print("current_text:", current_text)
-    # print("есть ли версия в списке версий:", any(item[0] == current_text for item in version_list))
+    # logger.debug("version_list: %s", version_list)
+    # logger.debug("current_text: %s", current_text)
+    # logger.debug("есть ли версия в списке версий %s:", any(item[0] == current_text for item in version_list))
     # if any(item[0] == current_text for item in version_list):
     #     version_selector.setCurrentText(current_text)
-    #     print("ставим в version_selector:", current_text)
+    #     logger.debug("ставим в version_selector: %s", current_text)
 
 def populate_version_selector(version_selector: QComboBox, versions: dict[str, bool]):
     current_ver = version_selector.currentText()

@@ -29,8 +29,10 @@ def get_versions_path():
 
     if json_path.exists():
         return json_path
-
-    return toml_path
+    elif toml_path.exists():
+        return toml_path
+    else:
+        return json_path
 
 def _question(title="", text="", *, default_no=False, is_warning=False):
     logger.info("вопрос у vslib: %s", text)
@@ -80,7 +82,9 @@ def write_versions(versions: dict, raise_warn=True):
             "Старый формат списка версий",
             "Хотите ли вы изменить формат списка версий на новый?"
         ):
-            to_json.to_json(versions_path)
+            json_path = to_json.to_json(versions_path)
+            with open(json_path, "w", encoding="utf-8") as f:
+                json.dump(versions, f, indent=4, ensure_ascii=False)
             return
 
         with open(versions_path, "wb") as f:
@@ -93,33 +97,34 @@ def write_versions(versions: dict, raise_warn=True):
     else:
         raise ValueError(f"Unsupported file format: {suffix}")
 
-def read_versions(raise_warn=True):
+def read_versions(raise_warn=True) -> dict:
     versions_path = get_versions_path()
+
+    if not check_file(Path(settings.value("game_path", "")), message=False):
+        return {}
 
     os.makedirs(versions_path.parent, exist_ok=True)
 
-    if versions_path.suffix.lower() == ".toml":
-        if not versions_path.exists():
-            return {}
+    if not versions_path.exists():
+        return {}
 
-        if raise_warn and _question(
-            "Старый формат списка версий",
-            "Хотите ли вы изменить формат списка версий на новый?"
-        ):
-            versions_path = to_json.to_json(versions_path)
+    if versions_path.suffix.lower() == ".toml" and raise_warn and _question(
+        "Старый формат списка версий",
+        "Хотите ли вы изменить формат списка версий на новый?"
+    ):
+        versions_path = to_json.to_json(versions_path)
 
-        else:
-            with open(versions_path, "rb") as f:
-                return tomllib.load(f)
+    suffix = versions_path.suffix.lower()
 
-    if versions_path.suffix.lower() == ".json":
-        if not versions_path.exists():
-            return {}
+    if suffix == ".toml":
+        with open(versions_path, "rb") as f:
+            return tomllib.load(f)
 
+    if suffix == ".json":
         with open(versions_path, "r", encoding="utf-8") as f:
             return json.load(f)
 
-    raise ValueError(f"Unsupported file format: {versions_path.suffix}")
+    raise ValueError(f"Unsupported file format: {suffix}")
 
 def format_date(date):
     df = datetime.fromisoformat(date.replace("Z", "+00:00")).astimezone()

@@ -423,9 +423,9 @@ settings_lib.add_setting(layout=minimize_on_start_game,
                          value="minimize_on_start_game", default_value=True, type=bool,
                          add_stretch=True)
 
-logger.error(t.ui.settings.udd)
-logger.error(t.ui.settings.next_to_the_app)
-logger.error(t.ui.settings.custom_folder)
+logger.debug(t.ui.settings.udd)
+logger.debug(t.ui.settings.next_to_the_app)
+logger.debug(t.ui.settings.custom_folder)
 text_dict = {
     t.ui.settings.udd: "user data directory",
     t.ui.settings.next_to_the_app: "in exe",

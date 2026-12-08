@@ -13,9 +13,8 @@ from PySide6.QtWidgets import (
     QComboBox,
     QFrame,
     QFileDialog,
-    QDialog, QProgressBar,
+    QProgressBar,
     QScrollArea,
-    QSizePolicy,
     QStyle
     )
 from PySide6.QtCore import (

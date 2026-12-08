@@ -5,8 +5,6 @@ from datetime import datetime
 from PySide6.QtCore import QSettings
 from PySide6.QtWidgets import QMessageBox, QMainWindow
 import os
-import platform
-import shutil
 from translator import Translator
 import json
 import to_json

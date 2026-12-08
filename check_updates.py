@@ -1,11 +1,8 @@
-import requests
 import version_setting_lib as vslib
 from pathlib import Path
 from PySide6.QtCore import QSettings, Signal, Slot, QObject
 from PySide6.QtWidgets import QMainWindow, QMessageBox
-import platform
 import os
-import shutil
 import system_definition as sys_def
 import github_api as gh_api
 from translator import Translator

@@ -1,14 +1,9 @@
-import requests
 from PySide6.QtCore import QSettings, QObject, Signal, Slot
 from PySide6.QtWidgets import QMessageBox, QMainWindow, QComboBox
 import version_setting_lib as vslib
 from pathlib import Path
-import zipfile
 import shutil
 import update_data as upd_data
-import system_definition as sys_def
-import hash_checker
-import github_api as gh_api
 from translator import Translator
 from logger import logger
 

@@ -1,7 +1,5 @@
 import json
 from pathlib import Path
-from PySide6.QtCore import QSettings
-from PySide6.QtWidgets import QMainWindow
 import sys
 
 def _default_locales_dir() -> Path:

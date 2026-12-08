@@ -226,7 +226,7 @@ def restart_app():
         QApplication.quit()
         os._exit(0)
 
-version_launcher_value = "0.2.1"
+version_launcher_value = "0.3.0"
 
 thread = None
 installer = None

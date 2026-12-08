@@ -46,6 +46,7 @@
     "dialog": {
         "error": {
             "select_version": "First, select a version.",
+            "enter_game_path": "Enter the game folder path", 
             "delete": {
                 "not_installed_or_found": "Unable to delete this version: it is not installed or could not be found.",
                 "missing_game_path": "Unable to delete this version. Enter the game folder path."
@@ -78,6 +79,10 @@
             "reset_settings": "Reset settings",
             "reset_settings_confirm": "Are you sure you want to reset settings? The application will restart."
         },
+        "question": {
+            "old_version_format": "Старый формат списка версий",
+            "want_to_change": "Хотите ли вы изменить формат списка версий на новый?"
+        },
         "help": {
             "first_select_version": "First, select version",
             "is_installed": "This version is already installed",
@@ -96,6 +101,11 @@
             "select_language": "Select language",
             "warning_changed_language": "Applies after restart!",
             "delete_templates": "Delete temporary files",
+
+            "udd": "In the user data directory (%AppData%, ~/.local/share)",
+            "user data directory": "In the user data directory (%AppData%, ~/.local/share)",
+            "next_to_the_app": "Next to the app (recommended)",
+            "custom_folder": "Custom folder",
 
             "button": {
                 "check_launcher_updates": "Check launcher updates",

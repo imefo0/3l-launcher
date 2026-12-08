@@ -79,8 +79,8 @@ def write_versions(versions: dict, raise_warn=True):
 
     if suffix == ".toml":
         if raise_warn and _question(
-            "Старый формат списка версий",
-            "Хотите ли вы изменить формат списка версий на новый?"
+            t.dialog.question.old_version_format,
+            t.dialog.question.want_to_change
         ):
             json_path = to_json.to_json(versions_path)
             with open(json_path, "w", encoding="utf-8") as f:
@@ -109,8 +109,8 @@ def read_versions(raise_warn=True) -> dict:
         return {}
 
     if versions_path.suffix.lower() == ".toml" and raise_warn and _question(
-        "Старый формат списка версий",
-        "Хотите ли вы изменить формат списка версий на новый?"
+        t.dialog.question.old_version_format,
+        t.dialog.question.want_to_change
     ):
         versions_path = to_json.to_json(versions_path)
 

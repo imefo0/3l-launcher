@@ -423,15 +423,18 @@ settings_lib.add_setting(layout=minimize_on_start_game,
                          value="minimize_on_start_game", default_value=True, type=bool,
                          add_stretch=True)
 
+logger.error(t.ui.settings.udd)
+logger.error(t.ui.settings.next_to_the_app)
+logger.error(t.ui.settings.custom_folder)
 text_dict = {
-    "пользовательская папка": "user data directory",
-    "возле исполняемого файла": "in exe",
-    "своя папка": "custom folder"
+    t.ui.settings.udd: "user data directory",
+    t.ui.settings.next_to_the_app: "in exe",
+    t.ui.settings.custom_folder: "custom folder"
 }
 method_dict = {
-    "user data directory": "пользовательская папка",
-    "in exe": "возле исполняемого файла",
-    "custom folder": "своя папка"
+    "user data directory": t.ui.settings.udd,
+    "in exe": t.ui.settings.next_to_the_app,
+    "custom folder": t.ui.settings.custom_folder
 }
 
 path_layout = QHBoxLayout()

@@ -46,6 +46,7 @@
     "dialog": {
         "error": {
             "select_version": "Сначала выберите версию.",
+            "enter_game_path": "Введите путь к папке игры",
             "delete": {
                 "not_installed_or_found": "Невозможно удалить эту версию: она не установлена или не найдена.",
                 "missing_game_path": "Не удалось удалить версию. Введите путь к папке игры."
@@ -78,6 +79,10 @@
             "reset_settings": "Сброс настроек",
             "reset_settings_confirm": "Вы уверены что хотите сбросить настройки? Приложение перезапустится."
         },
+        "question": {
+            "old_version_format": "Старый формат списка версий",
+            "want_to_change": "Хотите ли вы изменить формат списка версий на новый?"
+        },
         "help": {
             "first_select_version": "Сначала выберите версию",
             "is_installed": "Эта версия уже установлена",
@@ -96,6 +101,11 @@
             "selected_language": "Выбранный язык",
             "warning_changed_language": "Применится после перезапуска!",
             "delete_templates": "Удалять временные файлы",
+
+            "udd": "В папке данных пользователя (%AppData%, ~/.local/share)",
+            "user data directory": "В папке данных пользователя (%AppData%, ~/.local/share)",
+            "next_to_the_app": "Рядом с программой (рекомендуется)",
+            "custom_folder": "Своя папка",
 
             "button": {
                 "check_launcher_updates": "Проверить на наличие обновлений лаунчера",

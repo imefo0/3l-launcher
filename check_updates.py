@@ -39,8 +39,8 @@ def check() -> bool:
     if settings.value("game_path", "") == "":
         QMessageBox.critical(
             window,
-            "Ошибка",
-            f"Не удалось проверить на обновления версий. Введите путь к папке игры"
+            t.common.error,
+            t.dialog.error.enter_game_path
         )
         return False
 

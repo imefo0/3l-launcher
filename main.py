@@ -293,16 +293,19 @@ main_menu_header_layout.addWidget(settings_button)
 # шапка
 settings_header_layout = QHBoxLayout()
 
+def on_back_cliked():
+    global is_changed_language
+    pages.setCurrentWidget(main_page)
+    upd_data.populate_version_selector(
+        version_selector, upd_data.get_filtered_sorted_versions()
+    )
+    settings_lib.restart_app(is_changed_language)
+    is_changed_language = False
+
 back_button = QPushButton("⮜")
 back_button.setFixedSize(30, 30)
 back_button.setFont(QFont("Arial", 13))
-back_button.clicked.connect(lambda: (
-    pages.setCurrentWidget(main_page),
-    upd_data.populate_version_selector(
-        version_selector, upd_data.get_filtered_sorted_versions()),
-    restart_app()        
-    )
-)
+back_button.clicked.connect(on_back_cliked)
 
 settings_header_layout.addWidget(QLabel(t.ui.settings.title))
 settings_header_layout.addStretch()
@@ -533,6 +536,13 @@ delete_temp_button.setText(t.ui.settings.button.clear_templates)
 delete_temp_button.clicked.connect(install.on_clear_temp_folder)
 # delete_templates.addWidget(delete_temp_button)
 
+def on_reset_settings():
+    if question(t.dialog.warning.reset_settings, t.dialog.warning.reset_settings_confirm, is_warning=True):
+        settings_lib.reset_settings()
+
+reset_settings = QPushButton()
+reset_settings.setText(t.ui.settings.button.reset_settings)
+reset_settings.clicked.connect(on_reset_settings)
 
 update_launcher = QPushButton(t.ui.settings.button.check_launcher_updates)
 
@@ -556,9 +566,11 @@ settings_layout.addLayout(version_layout)
 settings_layout.addLayout(double_check)
 settings_layout.addLayout(delete_templates)
 settings_layout.addWidget(delete_temp_button)
+settings_layout.addWidget(reset_settings)
 settings_layout.addStretch()
 settings_layout.addWidget(update_launcher)
 settings_layout.addWidget(version_launcher)
+
 if settings.value("word_wrap", False, type=bool):
     for i in range(settings_layout.count()):
         item = settings_layout.itemAt(i)

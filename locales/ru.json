@@ -74,7 +74,9 @@
         "warning": {
             "double_check": "Повторное подтверждение",
             "all_files_will_be_deleted": "Все файлы версии {version} будут безвозвратно стерты с диска.\nПродолжить?",
-            "delete_version": "Удалить версию {version}?"
+            "delete_version": "Удалить версию {version}?",
+            "reset_settings": "Сброс настроек",
+            "reset_settings_confirm": "Вы уверены что хотите сбросить настройки? Приложение перезапустится."
         },
         "help": {
             "first_select_version": "Сначала выберите версию",
@@ -97,7 +99,8 @@
 
             "button": {
                 "check_launcher_updates": "Проверить на наличие обновлений лаунчера",
-                "clear_templates": "Очистить временные файлы"
+                "clear_templates": "Очистить временные файлы",
+                "reset_settings": "Сбросить настройки"
             },
 
             "game_path": "Путь к папке игры:",

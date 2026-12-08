@@ -1,5 +1,6 @@
 import os
 import requests
+from logger import logger
 
 # здесь НЕТ github токена >:)
 # there is NO github token >:)
@@ -12,8 +13,8 @@ def github_get(url, timeout=15, **kwargs):
     if token:
         headers["Authorization"] = f"Bearer {token}"
 
-    print("[GITHUB]: Токен найден:", bool(token))
-    print("[GITHUB]: Авторизация:", bool(headers.get("Authorization")))
+    logger.debug(f"github: токен {"" if bool(token) else "не "}найден")
+    logger.debug(f"github: {"" if bool(headers.get("Authorization")) else "не"}авторизован")
 
     return requests.get(
         url,

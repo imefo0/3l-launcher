@@ -9,7 +9,8 @@ import update_data as upd_data
 import system_definition as sys_def
 import hash_checker
 import github_api as gh_api
-from translator import Translator 
+from translator import Translator
+from logger import logger
 
 settings = QSettings("3L", "3L Launcher")
 window = QMainWindow()
@@ -84,7 +85,7 @@ def delete(
 
     if is_waiting is not None: is_waiting.emit(False)
     if info_callback: info_callback.emit(t.info.delete.completed)
-    print("удаление завершено")
+    logger.info("удаление завершено")
 
 class Deleter(QObject):
     finished = Signal()
@@ -110,7 +111,7 @@ class Deleter(QObject):
             )
             self.success.emit()
         except InterruptedError:
-            print("Удаление отменено")
+            logger.info("Удаление отменено")
         except Exception as e:
             self.error.emit(str(e))
         finally:

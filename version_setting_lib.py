@@ -8,19 +8,54 @@ import os
 import platform
 import shutil
 from translator import Translator
+import json
+import to_json
 
 settings = QSettings("3L", "3L Launcher")
 window = QMainWindow()
 
 t = Translator(settings)
 
-versions_path = Path(settings.value("game_path", "")) / "config" / "versions.toml"
-installed_path = Path(settings.value("game_path", "")) / "config" / "installed.toml"
+# versions_path = Path(settings.value("game_path", "")) / "config" / "versions.toml"
+# installed_path = Path(settings.value("game_path", "")) / "config" / "installed.toml"
 local_versions_path = Path(settings.value("game_path", "")) / "versions"
 
-def check_file(file_path, massage=True) -> bool:
-    if file_path == "":
-        if massage:
+def get_versions_path():
+    config_path = Path(settings.value("game_path", "")) / "config"
+
+    json_path = config_path / "versions.json"
+    toml_path = config_path / "versions.toml"
+
+    if json_path.exists():
+        return json_path
+
+    return toml_path
+
+def _question(title="", text="", *, default_no=False, is_warning=False):
+    print("[VSLIB]: спрашиваем")
+    msg_box = QMessageBox(window)
+    msg_box.setWindowTitle(title)
+    msg_box.setText(text)
+
+    if is_warning:
+        msg_box.setIcon(QMessageBox.Icon.Warning)
+    else:
+        msg_box.setIcon(QMessageBox.Icon.Question)
+
+    msg_box.setStandardButtons(
+        QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
+    )
+
+    if default_no:
+        msg_box.setDefaultButton(QMessageBox.StandardButton.No)
+    else:
+        msg_box.setDefaultButton(QMessageBox.StandardButton.Yes)
+        
+    return msg_box.exec() == QMessageBox.StandardButton.Yes
+
+def check_file(file_path, message=True) -> bool:
+    if not file_path or not Path(file_path).exists():
+        if message:
             QMessageBox.critical(
                 window,
                 t.common.error,
@@ -29,79 +64,61 @@ def check_file(file_path, massage=True) -> bool:
         return False
     return True
 
-def write_versions(versions: dict):
-    if check_file(versions_path):
-        os.makedirs(os.path.dirname(versions_path), exist_ok=True)
+def write_versions(versions: dict, raise_warn=True):
+    versions_path = get_versions_path()
+
+    if not check_file(Path(settings.value("game_path", ""))):
+        return
+
+    os.makedirs(versions_path.parent, exist_ok=True)
+
+    suffix = versions_path.suffix.lower()
+
+    if suffix == ".toml":
+        if raise_warn and _question(
+            "Старый формат списка версий",
+            "Хотите ли вы изменить формат списка версий на новый?"
+        ):
+            to_json.to_json(versions_path)
+            return
 
         with open(versions_path, "wb") as f:
             tomli_w.dump(versions, f)
 
-# def write_installed(installed: dict):
-#     if check_file(installed_path):
-#         os.makedirs(os.path.dirname(installed_path), exist_ok=True)
+    elif suffix == ".json":
+        with open(versions_path, "w", encoding="utf-8") as f:
+            json.dump(versions, f, indent=4, ensure_ascii=False)
 
-#         with open(installed_path, "wb") as f:
-#             tomli_w.dump(installed, f)
+    else:
+        raise ValueError(f"Unsupported file format: {suffix}")
 
-def read_versions():
-    os.makedirs(os.path.dirname(versions_path), exist_ok=True)
+def read_versions(raise_warn=True):
+    versions_path = get_versions_path()
 
-    with open(versions_path, "a+b") as f:
-        f.seek(0)
-        return tomllib.load(f) 
+    os.makedirs(versions_path.parent, exist_ok=True)
 
-# def read_installed():
-#     os.makedirs(os.path.dirname(installed_path), exist_ok=True)
+    if versions_path.suffix.lower() == ".toml":
+        if not versions_path.exists():
+            return {}
 
-#     with open(installed_path, "a+b") as f:
-#         f.seek(0)
-#         return tomllib.load(f)
+        if raise_warn and _question(
+            "Старый формат списка версий",
+            "Хотите ли вы изменить формат списка версий на новый?"
+        ):
+            versions_path = to_json.to_json(versions_path)
 
-# def read_local_versions():
-#     result = {} # TODO: сделать формат вывода
+        else:
+            with open(versions_path, "rb") as f:
+                return tomllib.load(f)
 
-#     os_name = platform.system().lower()
-#     os_name = os_name if os_name != "darwin" else "macos"
+    if versions_path.suffix.lower() == ".json":
+        if not versions_path.exists():
+            return {}
 
-#     format_start_game = {
-#         "windows": ".exe",
-#         "macos": "", # HACK: тут спорный момент
-#         "linux": ""
-#     }
+        with open(versions_path, "r", encoding="utf-8") as f:
+            return json.load(f)
 
-#     if not local_versions_path.exists():
-#         os.makedirs(os.path.dirname(local_versions_path), exist_ok=True)
-#         return result
-    
-#     versions_names = [version.name for version in local_versions_path.iterdir() if version.is_dir()]
-
-#     for version_name in versions_names:
-#         start_game_file = local_versions_path / version_name / f"last_light_leaving{format_start_game.get(os_name, "")}"
-#         if start_game_file.exists() and start_game_file.is_file():
-#             result[version_name] = True
-#         else:
-#             result[version_name] = False
-#             shutil.rmtree(local_versions_path / version_name)
-
-# def add_installed(versions: dict):
-#     if check_file(versions_path):
-#         os.makedirs(os.path.dirname(installed_path), exist_ok=True)
-
-#         installed_versions = {}
-
-#         if os.path.exists(installed_path):
-#             with open(installed_path, "rb") as f:
-#                 installed_versions = tomllib.load(f)
-
-#         for version in list(versions["versions"].keys()):
-#             installed_versions.setdefault(version, False)
-
-#         with open(installed_path, "wb") as f:
-#             tomli_w.dump(installed_versions, f)
-
-#         print(installed_versions)
-
-#     # TODO: потом проверять еще файлы локальные
+    raise ValueError(f"Unsupported file format: {versions_path.suffix}")
 
 def format_date(date):
     df = datetime.fromisoformat(date.replace("Z", "+00:00")).astimezone()
